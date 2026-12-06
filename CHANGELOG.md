@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-06
+
+### Added
+- Cross-platform CLI (`vid2notebooklm`) for converting local videos into NotebookLM-ready `.mp3`/`.m4a` audio and timestamped slide/whiteboard `.pdf` files.
+- Grid-based perceptual slide & completed-whiteboard detector using Pillow (`8x6` grid cells, blank-frame filtering, stability window to skip continuous motion, and deduplication).
+- Automatic `--max-mb` splitting for both audio and PDF outputs to stay safely under NotebookLM's 200 MB per-source limit.
+- Optional `--ignore-region x,y,w,h` mask to ignore moving talking-head webcams when detecting slide transitions.
+- Automatic Apple Silicon VideoToolbox hardware decoding fallback on macOS.
+- Parallel batch processing (`--jobs`), resume/skip of existing outputs (`--overwrite` to rebuild), and `--dry-run`.
+- Automated `pytest` test suite and GitHub Actions CI matrix across Linux, macOS, and Windows.
