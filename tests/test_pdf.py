@@ -34,7 +34,20 @@ def test_build_slides_pdf_empty_and_valid_output(tmp_path: Path) -> None:
         Image.new("RGB", (400, 240), color).save(p, "JPEG")
         frames.append((idx * 10.0, p))
 
-    pdfs = build_slides_pdf(frames, tmp_path, "lesson", opts)
+    pdfs = build_slides_pdf(
+        frames,
+        tmp_path,
+        "lesson",
+        opts,
+        ocr_texts=["Außenspiegel und Verkehrsbeobachtung", "Abbiegen (Step 2)"],
+    )
     assert len(pdfs) == 1
     assert pdfs[0].name == "lesson - slides.pdf"
-    assert pdfs[0].read_bytes().startswith(b"%PDF-")
+    raw = pdfs[0].read_bytes()
+    assert raw.startswith(b"%PDF-1.4")
+    assert b"/BaseFont /Helvetica" in raw
+    assert b"/Encoding /WinAnsiEncoding" in raw
+    assert b"Timestamp  00:00" in raw
+    assert b"3 Tr" in raw
+    assert "Außenspiegel und Verkehrsbeobachtung".encode("cp1252") in raw
+    assert b"Abbiegen \\(Step 2\\)" in raw

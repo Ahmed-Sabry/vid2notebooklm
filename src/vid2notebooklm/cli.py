@@ -23,6 +23,7 @@ from vid2notebooklm.config import (
     parse_region,
 )
 from vid2notebooklm.ffmpeg import FFmpegError, check_ffmpeg, extract_audio, sample_frames
+from vid2notebooklm.ocr import extract_ocr_texts
 from vid2notebooklm.pdf import build_slides_pdf
 from vid2notebooklm.slides import select_key_frames
 
@@ -145,7 +146,12 @@ def process_video(video_path: Path, out_dir: Path, opts: Options) -> VideoResult
                 selected = select_key_frames(frames, opts)
                 slide_count = len(selected)
                 if selected:
-                    pdf_files = build_slides_pdf(selected, out_dir, stem, opts)
+                    ocr_texts = (
+                        extract_ocr_texts([p for _, p in selected], verbose=opts.verbose)
+                        if opts.ocr
+                        else None
+                    )
+                    pdf_files = build_slides_pdf(selected, out_dir, stem, opts, ocr_texts=ocr_texts)
 
     return VideoResult(
         video=video_path,
@@ -321,6 +327,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="JPEG quality inside PDF 1-95 (default: 82)",
     )
     parser.add_argument(
+        "--ocr",
+        action="store_true",
+        help="Embed searchable OCR text layer in slides PDF (Apple Vision on macOS or Tesseract)",
+    )
+    parser.add_argument(
         "--max-mb",
         type=int,
         default=190,
@@ -400,6 +411,7 @@ def _parse_namespace(argv: list[str] | None = None) -> tuple[argparse.Namespace,
         max_slides=ns.max_slides,
         ignore_region=region,
         jpeg_quality=ns.jpeg_quality,
+        ocr=ns.ocr,
         max_mb=ns.max_mb,
         jobs=ns.jobs,
         overwrite=ns.overwrite,

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vid2notebooklm"
-version = "0.2.0"
+version = "0.2.1"
 description = "Convert lecture and course videos into NotebookLM-ready audio (.mp3) and timestamped slide/whiteboard PDFs under the 200 MB limit."
 readme = "README.md"
 license = "MIT"

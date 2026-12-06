@@ -143,6 +143,7 @@ vid2notebooklm ~/Downloads/my-course --dry-run
 | `--max-slides N` | `120` | Maximum slides per PDF (`0` = unlimited) |
 | `--ignore-region X,Y,W,H` | `none` | Normalized `0.0–1.0` rectangle to ignore (e.g., webcam overlay) |
 | `--jpeg-quality Q` | `82` | JPEG compression quality inside the PDF (`1–95`) |
+| `--ocr` | `false` | Embed searchable OCR text layer in PDF (Apple Vision on macOS or Tesseract) |
 | `--max-mb MB` | `190` | Max size per output file in MB before auto-splitting |
 | `-j, --jobs N` | `2` | Number of videos to process in parallel |
 | `--overwrite` | `false` | Re-generate outputs even if they already exist |

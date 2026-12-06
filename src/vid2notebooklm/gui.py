@@ -293,6 +293,9 @@ _HTML_TEMPLATE = """<!doctype html>
         <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
           <input id="allFrames" type="checkbox"> Decode all frames (slower, for sparse keyframes)
         </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+          <input id="ocr" type="checkbox"> Embed OCR text layer (for handwritten whiteboards)
+        </label>
       </div>
     </div>
 
@@ -401,6 +404,7 @@ function currentPayload() {
     jobs: Number($("jobs").value || 2),
     overwrite: $("overwrite").checked,
     all_frames: $("allFrames").checked,
+    ocr: $("ocr").checked,
   };
 }
 
@@ -422,6 +426,7 @@ function updatePreview() {
     if (p.jobs !== 2) parts.push("-j", p.jobs);
     if (p.overwrite) parts.push("--overwrite");
     if (p.all_frames) parts.push("--all-frames");
+    if (p.ocr) parts.push("--ocr");
   }
   $("cliPreview").textContent = parts.join(" ");
 }
@@ -636,6 +641,7 @@ def _build_options_from_payload(data: dict[str, Any]) -> tuple[list[Path], Optio
         jobs=jobs,
         overwrite=bool(data.get("overwrite", False)),
         keyframes_only=not bool(data.get("all_frames", False)),
+        ocr=bool(data.get("ocr", False)),
     )
     return inputs, opts
 

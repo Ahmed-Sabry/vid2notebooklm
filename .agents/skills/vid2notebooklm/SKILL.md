@@ -48,6 +48,7 @@ Start with **default mode** unless the user specifies constraints or the video t
 | Pure slide deck / screen recording (fast flips) | `--min-stable-sec 0 --interval 3` |
 | User wants a shorter slide PDF | `--max-slides 40` (or user's requested count) |
 | Heavy whiteboard drawing / subtle changes | `--threshold 0.14 --interval 6` |
+| Handwritten whiteboard slides / NotebookLM PDF rejection | `--ocr` (embeds searchable OCR text layer) |
 | Talking-head webcam in corner causing extra slides | `--ignore-region 0.72,0.0,0.28,0.30` (top-right; adjust `x,y,w,h`) |
 | Speech only / >25 videos needing 1 notebook | `--audio-only` |
 | Fast batch on multi-core machine | `-j 4` |

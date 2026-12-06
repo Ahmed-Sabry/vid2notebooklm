@@ -55,6 +55,7 @@ class Options:
     max_slides: int = 120
     ignore_region: Region | None = None
     jpeg_quality: int = 82
+    ocr: bool = False
     max_mb: int = 190
     jobs: int = 2
     overwrite: bool = False
