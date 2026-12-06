@@ -1,139 +1,679 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>vid2notebooklm</title>
+<title>vid2notebooklm Studio</title>
 <style>
   :root {
-    --bg: #0f172a; --card: #1e293b; --muted: #94a3b8; --text: #f8fafc;
-    --border: #334155; --accent: #38bdf8; --accent-fg: #082f49;
-    --ok: #34d399; --err: #f87171; --warn: #fbbf24; --input: #0b1220;
+    --bg: #F6F4EF;
+    --bg-dot: #DDD7CB;
+    --card: #FFFFFF;
+    --well: #EFECE4;
+    --well-hover: #E7E2D6;
+    --border: #E2DDD2;
+    --border-strong: #CCC4B4;
+    --ink: #1C1917;
+    --ink-soft: #44403C;
+    --muted: #6E675F;
+    --accent: #D9532F;
+    --accent-hover: #BE4221;
+    --accent-soft: rgba(217, 83, 47, 0.11);
+    --accent-fg: #FFFFFF;
+    --sage: #2F6F55;
+    --sage-soft: rgba(47, 111, 85, 0.12);
+    --warn: #A85D09;
+    --warn-soft: rgba(168, 93, 9, 0.12);
+    --err: #B9382C;
+    --err-soft: rgba(185, 56, 44, 0.14);
+    --shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px rgba(28, 25, 23, 0.04);
+    --focus-ring: 0 0 0 3px rgba(217, 83, 47, 0.22);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --font-serif: "Iowan Old Style", "New York", "Palatino Linotype", Georgia, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #f1f5f9; --card: #ffffff; --muted: #475569; --text: #0f172a;
-      --border: #cbd5e1; --accent: #0284c7; --accent-fg: #ffffff;
-      --ok: #059669; --err: #dc2626; --warn: #d97706; --input: #f8fafc;
-    }
+
+  [data-theme="dark"] {
+    --bg: #141311;
+    --bg-dot: #26231F;
+    --card: #1D1B18;
+    --well: #131210;
+    --well-hover: #26231E;
+    --border: #2F2B25;
+    --border-strong: #433D34;
+    --ink: #F2EFE9;
+    --ink-soft: #D6D0C6;
+    --muted: #9C9488;
+    --accent: #E86A45;
+    --accent-hover: #F27D5B;
+    --accent-soft: rgba(232, 106, 69, 0.16);
+    --accent-fg: #180E0B;
+    --sage: #58B88D;
+    --sage-soft: rgba(88, 184, 141, 0.14);
+    --warn: #E5A040;
+    --warn-soft: rgba(229, 160, 64, 0.15);
+    --err: #F07167;
+    --err-soft: rgba(240, 113, 103, 0.18);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.30), 0 10px 28px rgba(0, 0, 0, 0.26);
+    --focus-ring: 0 0 0 3px rgba(232, 106, 69, 0.28);
   }
+
   * { box-sizing: border-box; }
+
   body {
-    margin: 0; padding: 28px 16px; background: var(--bg); color: var(--text);
-    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 28px 18px 44px;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
+    background-size: 20px 20px;
+    color: var(--ink);
+    font: 14.5px/1.5 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
-  .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 18px; }
+
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    display: grid;
+    gap: 16px;
+  }
+
   header {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 2px 2px 4px;
   }
-  h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
-  .sub { color: var(--muted); font-size: 13px; }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .brand-sub {
+    color: var(--muted);
+    font-size: 12.5px;
+    margin-top: 2px;
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sage);
+  }
+  .dot.missing { background: var(--err); }
+
   .card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 20px; display: grid; gap: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+    display: grid;
+    gap: 14px;
   }
-  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  label {
-    font-size: 13px; font-weight: 600; display: block; margin-bottom: 4px; color: var(--muted);
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
   }
-  input[type="text"], input[type="number"], select {
-    width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--input); color: var(--text); font: inherit;
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
   }
+
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 2px 0 0;
+    letter-spacing: -0.01em;
+  }
+
+  .sub {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
   .grow { flex: 1 1 260px; }
+
+  label.field-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 5px;
+    color: var(--ink-soft);
+  }
+
+  input[type="text"],
+  input[type="number"],
+  select {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--well);
+    color: var(--ink);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  select:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--card);
+    box-shadow: var(--focus-ring);
+  }
+
   button {
-    padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--input); color: var(--text); font: inherit; font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 15px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--well);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    font-size: 13.5px;
     cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
   }
-  button.sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
-  button.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
-  button.danger { border-color: var(--err); color: var(--err); }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .pill-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  button:hover:not(:disabled) {
+    background: var(--well-hover);
+    border-color: var(--border-strong);
+  }
+
+  button:active:not(:disabled) { transform: translateY(1px); }
+
+  button.primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: transparent;
+    padding: 10px 20px;
+    font-size: 14px;
+    box-shadow: 0 2px 8px rgba(217, 83, 47, 0.25);
+  }
+
+  button.primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: transparent;
+  }
+
+  button.danger {
+    background: var(--err-soft);
+    border-color: transparent;
+    color: var(--err);
+  }
+
+  button.sm {
+    padding: 5px 11px;
+    font-size: 12px;
+    border-radius: 8px;
+    gap: 5px;
+  }
+
+  button.ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  button.ghost:hover:not(:disabled) {
+    background: var(--well);
+    color: var(--ink);
+  }
+
+  button:disabled { opacity: 0.48; cursor: not-allowed; }
+
+  .segmented {
+    display: inline-flex;
+    padding: 4px;
+    gap: 4px;
+    border-radius: 999px;
+    background: var(--well);
+    border: 1px solid var(--border);
+  }
+
   .pill {
-    padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
-    background: var(--input); color: var(--text); cursor: pointer;
-    font-weight: 600; font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 13px;
   }
-  .pill.active { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: start; }
-  .hidden { display: none !important; }
-  .badge { font-size: 13px; color: var(--ok); font-weight: 600; }
-  .badge.warn { color: var(--warn); }
-  .badge.err { color: var(--err); }
+  .pill:hover:not(.active) {
+    background: rgba(128, 120, 110, 0.08);
+    color: var(--ink);
+  }
+  .pill.active {
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(28, 25, 23, 0.10);
+  }
+
+  .spec-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+  }
+
+  .spec-tile {
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: var(--well);
+    border: 1px solid var(--border);
+    display: grid;
+    gap: 2px;
+  }
+  .spec-k {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .spec-v {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .custom-panel {
+    display: grid;
+    gap: 18px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+
+  .subgroup {
+    display: grid;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .subgroup:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .subgroup-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+
+  /* Tactile pill toggle switches */
+  .switches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    padding-top: 2px;
+  }
+
+  .switch-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    user-select: none;
+  }
+
+  .switch-item input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 0.18s ease;
+    flex-shrink: 0;
+    margin: 0;
+  }
+
+  .switch-item input[type="checkbox"]::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s ease;
+  }
+
+  .switch-item input[type="checkbox"]:checked {
+    background: var(--accent);
+  }
+
+  .switch-item input[type="checkbox"]:checked::after {
+    transform: translateX(16px);
+  }
+
+  /* 16:9 miniature slide + webcam mask monitor */
+  .webcam-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .cam-frame {
+    position: relative;
+    width: 96px;
+    height: 54px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--well);
+    overflow: hidden;
+    flex-shrink: 0;
+    padding: 8px;
+    display: grid;
+    align-content: start;
+    gap: 4px;
+  }
+
+  .cam-slide-line {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--border-strong);
+    opacity: 0.65;
+  }
+  .cam-slide-line.short { width: 52%; }
+  .cam-slide-line.med { width: 70%; }
+
+  .cam-mask {
+    position: absolute;
+    background: var(--accent-soft);
+    border: 1.5px dashed var(--accent);
+    border-radius: 3px;
+  }
+
+  .cmd-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--well);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 6px 6px 12px;
+  }
+
+  .cmd-prefix {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 12.5px;
+    color: var(--accent);
+    user-select: none;
+  }
+
   .cmd-box {
-    background: var(--input); border: 1px solid var(--border); border-radius: 8px;
-    padding: 10px 12px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-    overflow-x: auto; white-space: nowrap; color: var(--muted);
+    flex: 1 1 auto;
+    font: 12.5px/1.4 var(--font-mono);
+    overflow-x: auto;
+    white-space: nowrap;
+    color: var(--ink-soft);
   }
+
+  .hidden { display: none !important; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--sage-soft);
+    color: var(--sage);
+  }
+
+  .badge.warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+
+  .badge.err {
+    background: var(--err-soft);
+    color: var(--err);
+  }
+
   .bar-wrap {
-    height: 10px; background: var(--input); border-radius: 999px;
-    overflow: hidden; border: 1px solid var(--border);
+    height: 9px;
+    background: var(--well);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
   }
-  .bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+
+  .bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.25s ease;
+  }
+
   .bar.indeterminate {
     width: 100% !important;
     background: repeating-linear-gradient(
       -45deg,
       var(--accent),
       var(--accent) 12px,
-      rgba(56, 189, 248, 0.35) 12px,
-      rgba(56, 189, 248, 0.35) 24px
+      rgba(217, 83, 47, 0.35) 12px,
+      rgba(217, 83, 47, 0.35) 24px
     );
     background-size: 34px 34px;
     animation: stripeShift 1s linear infinite;
   }
+
   @keyframes stripeShift {
     from { background-position: 0 0; }
     to { background-position: 34px 0; }
   }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-  th { color: var(--muted); font-weight: 600; }
-  .webcam-box {
-    display: flex; align-items: center; gap: 10px; margin-top: 6px;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
   }
-  .cam-frame {
-    position: relative; width: 88px; height: 50px; border-radius: 6px;
-    border: 1px solid var(--border); background: var(--input); overflow: hidden; flex-shrink: 0;
+
+  th, td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
   }
-  .cam-mask {
-    position: absolute; background: rgba(248, 113, 113, 0.42);
-    border: 1px dashed var(--err); border-radius: 2px;
+
+  th {
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
   }
+
+  tbody tr:last-child td { border-bottom: none; }
+
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
-    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 18, 16, 0.48);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 20;
   }
+
   .modal {
-    width: 100%; max-width: 680px; max-height: 82vh; background: var(--card);
-    border: 1px solid var(--border); border-radius: 14px; padding: 18px;
-    display: grid; grid-template-rows: auto auto auto 1fr; gap: 10px;
+    width: 100%;
+    max-width: 680px;
+    max-height: 82vh;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    padding: 20px;
+    display: grid;
+    grid-template-rows: auto auto auto 1fr;
+    gap: 12px;
   }
+
   .browse-list {
-    overflow-y: auto; border: 1px solid var(--border);
-    border-radius: 8px; background: var(--input);
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--well);
   }
+
   .browse-item {
-    display: flex; justify-content: space-between; padding: 8px 12px;
-    border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 13px;
+    transition: background-color 0.12s ease;
   }
-  .browse-item:hover { background: rgba(56,189,248,0.12); }
+  .browse-item:last-child { border-bottom: none; }
+  .browse-item:hover { background: var(--accent-soft); }
+
+  .browse-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+  .browse-item:hover .icon { color: var(--accent); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div>
-      <h1>vid2notebooklm</h1>
-      <div class="sub">
-        Convert course videos into NotebookLM-ready MP3 audio + searchable slide PDFs (&lt; 200 MB)
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="4.5" width="14" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M7 9.5H13M7 13H11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M15 3.5H19.5C20.33 3.5 21 4.17 21 5V16.5L18 14.3L15 16.5V3.5Z" fill="#D9532F"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">vid2notebooklm</h1>
+        <div class="brand-sub">Videos &rarr; crisp spoken MP3s + searchable slide PDFs (&lt; 200 MB)</div>
       </div>
     </div>
-    <div class="row">
-      <span class="sub">v__VERSION__</span>
-      <button id="stopServerBtn" type="button" class="sm">Stop Server</button>
+
+    <div class="header-meta">
+      <span class="chip" id="ffmpegChip">
+        <span class="dot" id="ffmpegDot"></span>
+        <span id="ffmpegLabel">FFmpeg ready</span>
+      </span>
+      <span class="chip">v__VERSION__</span>
+      <button id="themeBtn" type="button" class="sm ghost" title="Toggle light or dark studio theme">Dark Studio</button>
+      <button id="stopServerBtn" type="button" class="sm ghost">Stop Server</button>
     </div>
   </header>
 
@@ -144,145 +684,188 @@
   </section>
 
   <section class="card">
-    <div>
-      <label for="inputPath">1. Video file or course folder</label>
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">01 &middot; Source Media</div>
+        <div class="section-title">Video file or course folder</div>
+      </div>
       <div class="row">
-        <div class="grow">
-          <input id="inputPath" type="text" placeholder="/Users/you/Downloads/course-folder">
-        </div>
-        <button id="browseBtn" type="button">Browse...</button>
-        <button id="nativeFolderBtn" type="button" class="hidden">Pick Folder...</button>
-        <button id="nativeFileBtn" type="button" class="hidden">Pick Video...</button>
+        <button id="browseBtn" type="button" class="sm">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          </svg>
+          Browse...
+        </button>
+        <button id="nativeFolderBtn" type="button" class="sm hidden">Pick Folder...</button>
+        <button id="nativeFileBtn" type="button" class="sm hidden">Pick Video...</button>
       </div>
     </div>
-    <div id="inspectMsg" class="sub">Choose a video file or folder to inspect.</div>
+    <input id="inputPath" type="text" aria-label="Video file or course folder" placeholder="/Users/you/Downloads/course-folder">
+    <div id="inspectMsg" class="sub">Choose a video file or folder to inspect source count and output path.</div>
   </section>
 
   <section class="card">
-    <div class="row" style="justify-content: space-between;">
+    <div class="section-head">
       <div>
-        <label style="margin:0;">2. Mode &amp; Configuration</label>
-        <div class="sub" id="modeHint">
-          Default: Mono MP3 (64k) + Slides PDF (up to 120 slides, 5s interval, &lt; 190 MB)
-        </div>
+        <div class="eyebrow">02 &middot; Studio Configuration</div>
+        <div class="section-title">Extraction mode &amp; tuning</div>
       </div>
-      <div class="pill-group">
+      <div class="segmented" role="tablist" aria-label="Configuration mode">
         <button id="modeDefault" type="button" class="pill active">Default (Recommended)</button>
         <button id="modeCustom" type="button" class="pill">Customize Settings</button>
       </div>
     </div>
 
-    <div id="customPanel" class="hidden"
-         style="display:grid; gap:14px; border-top:1px solid var(--border); padding-top:14px;">
-      <div class="grid">
-        <div style="grid-column: 1 / -1;">
-          <label for="outDir">Output folder (leave blank for &lt;input&gt;/notebooklm)</label>
-          <input id="outDir" type="text" placeholder="Auto: <input folder>/notebooklm">
-        </div>
-        <div>
-          <label for="outputMode">Outputs</label>
-          <select id="outputMode">
-            <option value="both">Audio (.mp3) + Slides (.pdf)</option>
-            <option value="audio">Audio only</option>
-            <option value="slides">Slides PDF only</option>
-          </select>
-        </div>
-        <div>
-          <label for="maxSlides">Max slides (0 = all)</label>
-          <input id="maxSlides" type="number" min="0" value="120">
-        </div>
-        <div>
-          <label for="interval">Sample interval (s)</label>
-          <input id="interval" type="number" min="0.5" step="0.5" value="5">
-        </div>
-        <div>
-          <label for="minStable">Min stable (s, 0 = all)</label>
-          <input id="minStable" type="number" min="0" step="0.5" value="5">
-        </div>
-        <div>
-          <label for="threshold">Scene change (0.05–1)</label>
-          <input id="threshold" type="number" min="0.05" max="1" step="0.05" value="0.20">
-        </div>
-        <div>
-          <label for="dedup">Duplicate filter (0–1)</label>
-          <input id="dedup" type="number" min="0" max="1" step="0.02" value="0.08">
-        </div>
-        <div>
-          <label for="widthPx">Max slide width (px)</label>
-          <input id="widthPx" type="number" min="160" step="80" value="1280">
-        </div>
-        <div>
-          <label for="jpegQuality">JPEG quality (1–95)</label>
-          <input id="jpegQuality" type="number" min="1" max="95" value="82">
-        </div>
-        <div>
-          <label for="webcamPreset">Ignore webcam corner</label>
-          <select id="webcamPreset">
-            <option value="">None</option>
-            <option value="0.72,0.0,0.28,0.30">Top-right corner</option>
-            <option value="0.0,0.0,0.28,0.30">Top-left corner</option>
-            <option value="0.72,0.70,0.28,0.30">Bottom-right corner</option>
-            <option value="0.0,0.70,0.28,0.30">Bottom-left corner</option>
-            <option value="custom">Custom (x,y,w,h)</option>
-          </select>
-          <div id="webcamPreviewWrap" class="webcam-box hidden">
-            <div class="cam-frame" title="Masked webcam region on 16:9 frame">
-              <div id="camMaskBox" class="cam-mask"></div>
-            </div>
-            <span class="sub" id="camMaskLabel"></span>
-          </div>
-        </div>
-        <div id="customRegionWrap" class="hidden">
-          <label for="customRegion">Custom region (x,y,w,h)</label>
-          <input id="customRegion" type="text" placeholder="0.72,0.0,0.28,0.30">
-        </div>
-        <div>
-          <label for="audioFormat">Audio format</label>
-          <select id="audioFormat">
-            <option value="mp3">MP3</option>
-            <option value="m4a">M4A (AAC)</option>
-          </select>
-        </div>
-        <div>
-          <label for="bitrate">Audio bitrate</label>
-          <select id="bitrate">
-            <option value="48k">48k (smallest)</option>
-            <option value="64k" selected>64k (recommended)</option>
-            <option value="96k">96k (high)</option>
-          </select>
-        </div>
-        <div>
-          <label for="maxMb">Max file size (MB)</label>
-          <input id="maxMb" type="number" min="1" max="200" value="190">
-        </div>
-        <div>
-          <label for="jobs">Parallel workers</label>
-          <input id="jobs" type="number" min="1" max="16" value="2">
-        </div>
-        <div>
-          <label for="ocrLangs">OCR languages</label>
-          <input id="ocrLangs" type="text" value="auto" placeholder="auto or en-US,de-DE">
-        </div>
+    <div id="defaultSpecStrip" class="spec-strip">
+      <div class="spec-tile">
+        <span class="spec-k">Audio Track</span>
+        <span class="spec-v">Mono MP3 &middot; 64 kbps</span>
       </div>
-      <div class="row">
-        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
-          <input id="overwrite" type="checkbox"> Overwrite existing outputs
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
-          <input id="allFrames" type="checkbox"> Decode all frames (slower, for sparse keyframes)
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
-          <input id="ocr" type="checkbox"> Embed OCR text layer
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
-          <input id="ocrMd" type="checkbox"> Also export Unicode OCR .md notes
-        </label>
+      <div class="spec-tile">
+        <span class="spec-k">Visual Capture</span>
+        <span class="spec-v">Up to 120 slides &middot; 5s interval</span>
+      </div>
+      <div class="spec-tile">
+        <span class="spec-k">NotebookLM Cap</span>
+        <span class="spec-v">Auto-split &lt; 190 MB / file</span>
       </div>
     </div>
 
-    <div class="row">
-      <div id="cliPreview" class="cmd-box grow">vid2notebooklm &lt;path&gt;</div>
-      <button id="copyCmdBtn" type="button">Copy CLI</button>
+    <div id="customPanel" class="custom-panel hidden">
+      <div class="subgroup">
+        <div class="subgroup-title">Slides &amp; Whiteboard Detection</div>
+        <div class="grid">
+          <div>
+            <label class="field-label" for="outputMode">Outputs</label>
+            <select id="outputMode">
+              <option value="both">Audio (.mp3) + Slides (.pdf)</option>
+              <option value="audio">Audio only</option>
+              <option value="slides">Slides PDF only</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="maxSlides">Max slides (0 = all)</label>
+            <input id="maxSlides" type="number" min="0" value="120">
+          </div>
+          <div>
+            <label class="field-label" for="interval">Sample interval (s)</label>
+            <input id="interval" type="number" min="0.5" step="0.5" value="5">
+          </div>
+          <div>
+            <label class="field-label" for="minStable">Min stable (s, 0 = all)</label>
+            <input id="minStable" type="number" min="0" step="0.5" value="5">
+          </div>
+          <div>
+            <label class="field-label" for="threshold">Scene change (0.05&ndash;1)</label>
+            <input id="threshold" type="number" min="0.05" max="1" step="0.05" value="0.20">
+          </div>
+          <div>
+            <label class="field-label" for="dedup">Duplicate filter (0&ndash;1)</label>
+            <input id="dedup" type="number" min="0" max="1" step="0.02" value="0.08">
+          </div>
+          <div>
+            <label class="field-label" for="widthPx">Max slide width (px)</label>
+            <input id="widthPx" type="number" min="160" step="80" value="1280">
+          </div>
+          <div>
+            <label class="field-label" for="jpegQuality">JPEG quality (1&ndash;95)</label>
+            <input id="jpegQuality" type="number" min="1" max="95" value="82">
+          </div>
+        </div>
+      </div>
+
+      <div class="subgroup">
+        <div class="subgroup-title">Webcam Mask &amp; Searchable OCR</div>
+        <div class="grid">
+          <div>
+            <label class="field-label" for="webcamPreset">Ignore webcam corner</label>
+            <select id="webcamPreset">
+              <option value="">None</option>
+              <option value="0.72,0.0,0.28,0.30">Top-right corner</option>
+              <option value="0.0,0.0,0.28,0.30">Top-left corner</option>
+              <option value="0.72,0.70,0.28,0.30">Bottom-right corner</option>
+              <option value="0.0,0.70,0.28,0.30">Bottom-left corner</option>
+              <option value="custom">Custom (x,y,w,h)</option>
+            </select>
+            <div id="webcamPreviewWrap" class="webcam-box hidden">
+              <div class="cam-frame" title="Masked webcam region on 16:9 frame">
+                <div class="cam-slide-line short"></div>
+                <div class="cam-slide-line med"></div>
+                <div class="cam-slide-line short"></div>
+                <div id="camMaskBox" class="cam-mask"></div>
+              </div>
+              <span class="sub" id="camMaskLabel"></span>
+            </div>
+          </div>
+          <div id="customRegionWrap" class="hidden">
+            <label class="field-label" for="customRegion">Custom region (x,y,w,h)</label>
+            <input id="customRegion" type="text" placeholder="0.72,0.0,0.28,0.30">
+          </div>
+          <div>
+            <label class="field-label" for="ocrLangs">OCR languages</label>
+            <input id="ocrLangs" type="text" value="auto" placeholder="auto or en-US,de-DE">
+          </div>
+        </div>
+        <div class="switches">
+          <label class="switch-item">
+            <input id="ocr" type="checkbox">
+            <span>Embed OCR text layer</span>
+          </label>
+          <label class="switch-item">
+            <input id="ocrMd" type="checkbox">
+            <span>Export Unicode OCR .md notes</span>
+          </label>
+          <label class="switch-item">
+            <input id="allFrames" type="checkbox">
+            <span>Decode all frames (slower, sparse keyframes)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="subgroup">
+        <div class="subgroup-title">Audio &amp; Batch Output</div>
+        <div class="grid">
+          <div>
+            <label class="field-label" for="audioFormat">Audio format</label>
+            <select id="audioFormat">
+              <option value="mp3">MP3</option>
+              <option value="m4a">M4A (AAC)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="bitrate">Audio bitrate</label>
+            <select id="bitrate">
+              <option value="48k">48k (smallest)</option>
+              <option value="64k" selected>64k (recommended)</option>
+              <option value="96k">96k (high)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="maxMb">Max file size (MB)</label>
+            <input id="maxMb" type="number" min="1" max="200" value="190">
+          </div>
+          <div>
+            <label class="field-label" for="jobs">Parallel workers</label>
+            <input id="jobs" type="number" min="1" max="16" value="2">
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <label class="field-label" for="outDir">Output folder (leave blank for &lt;input&gt;/notebooklm)</label>
+            <input id="outDir" type="text" placeholder="Auto: <input folder>/notebooklm">
+          </div>
+        </div>
+        <div class="switches">
+          <label class="switch-item">
+            <input id="overwrite" type="checkbox">
+            <span>Overwrite existing outputs</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="cmd-strip">
+      <span class="cmd-prefix">$</span>
+      <div id="cliPreview" class="cmd-box">vid2notebooklm &lt;path&gt;</div>
+      <button id="copyCmdBtn" type="button" class="sm">Copy CLI</button>
     </div>
   </section>
 
@@ -295,7 +878,7 @@
       <button id="openOutBtn" type="button" class="hidden">Open Output Folder</button>
     </div>
 
-    <div id="progressWrap" class="hidden" style="display:grid; gap:10px;">
+    <div id="progressWrap" class="hidden" style="display:grid; gap:12px; border-top:1px solid var(--border); padding-top:14px;">
       <div class="bar-wrap"><div id="progressBar" class="bar"></div></div>
       <div id="statusLine" class="sub">Waiting...</div>
       <div id="stageLine" class="sub hidden"></div>
@@ -309,16 +892,18 @@
 </div>
 
 <div id="browseModal" class="modal-bg hidden">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Select a video file or folder">
     <div class="row" style="justify-content: space-between;">
       <strong>Select a video file or folder</strong>
-      <button id="closeModalBtn" type="button">Close</button>
+      <button id="closeModalBtn" type="button" class="sm">Close</button>
     </div>
-    <div id="shortcutRow" class="pill-group"></div>
+    <div id="shortcutRow" class="row"></div>
     <div class="row">
-      <button id="upDirBtn" type="button">Up</button>
-      <div id="browseCur" class="cmd-box grow"></div>
-      <button id="chooseDirBtn" type="button" class="primary">Use This Folder</button>
+      <button id="upDirBtn" type="button" class="sm">Up</button>
+      <div class="cmd-strip grow" style="padding:4px 10px;">
+        <div id="browseCur" class="cmd-box"></div>
+      </div>
+      <button id="chooseDirBtn" type="button" class="primary sm">Use This Folder</button>
     </div>
     <div id="browseList" class="browse-list"></div>
   </div>
@@ -334,7 +919,30 @@ let lastOutDir = "";
 let browseCurDir = "";
 
 const $ = (id) => document.getElementById(id);
-if (!HAS_FFMPEG) $("ffmpegWarn").classList.remove("hidden");
+
+function applyTheme(theme) {
+  const next = theme === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  $("themeBtn").textContent = next === "dark" ? "Light Studio" : "Dark Studio";
+  try { localStorage.setItem("v2nlm-theme", next); } catch (_) {}
+}
+
+(() => {
+  let saved = "light";
+  try { saved = localStorage.getItem("v2nlm-theme") || "light"; } catch (_) {}
+  applyTheme(saved);
+})();
+
+$("themeBtn").onclick = () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  applyTheme(cur === "dark" ? "light" : "dark");
+};
+
+if (!HAS_FFMPEG) {
+  $("ffmpegWarn").classList.remove("hidden");
+  $("ffmpegDot").classList.add("missing");
+  $("ffmpegLabel").textContent = "FFmpeg missing";
+}
 if (IS_MAC) {
   $("nativeFolderBtn").classList.remove("hidden");
   $("nativeFileBtn").classList.remove("hidden");
@@ -403,6 +1011,7 @@ function setMode(custom) {
   $("modeDefault").classList.toggle("active", !custom);
   $("modeCustom").classList.toggle("active", custom);
   $("customPanel").classList.toggle("hidden", !custom);
+  $("defaultSpecStrip").classList.toggle("hidden", custom);
   updatePreview();
 }
 $("modeDefault").onclick = () => setMode(false);
@@ -490,11 +1099,15 @@ for (const el of document.querySelectorAll("#inputPath, #customPanel input, #cus
 let inspectTimer = null;
 async function inspectInput() {
   const val = $("inputPath").value.trim();
-  if (!val) { $("inspectMsg").textContent = "Choose a video file or folder to inspect."; return; }
+  if (!val) {
+    $("inspectMsg").textContent = "Choose a video file or folder to inspect source count and output path.";
+    return;
+  }
   try {
     const info = await api("/api/inspect", { input: val });
     $("inspectMsg").innerHTML =
-      `<span class="badge">Found ${Number(info.count)} video(s)</span> — output: ${escapeHtml(info.default_out_dir)}`;
+      `<span class="badge">Found ${Number(info.count)} video(s)</span> ` +
+      `<span class="sub">&nbsp;Output: ${escapeHtml(info.default_out_dir)}</span>`;
   } catch (err) {
     $("inspectMsg").innerHTML = `<span class="badge err">${escapeHtml(err.message)}</span>`;
   }
@@ -509,6 +1122,31 @@ $("copyCmdBtn").onclick = async () => {
   $("copyCmdBtn").textContent = "Copied!";
   setTimeout(() => $("copyCmdBtn").textContent = "Copy CLI", 1200);
 };
+
+function makeSvgIcon(kind) {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.9");
+  svg.setAttribute("class", "icon");
+  const path = document.createElementNS(svgNS, "path");
+  if (kind === "folder") {
+    path.setAttribute("d", "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z");
+    svg.appendChild(path);
+  } else {
+    const rect = document.createElementNS(svgNS, "rect");
+    rect.setAttribute("x", "3");
+    rect.setAttribute("y", "5");
+    rect.setAttribute("width", "18");
+    rect.setAttribute("height", "14");
+    rect.setAttribute("rx", "2");
+    path.setAttribute("d", "M10 9l5 3-5 3V9z");
+    svg.append(rect, path);
+  }
+  return svg;
+}
 
 async function openBrowse(dir = "") {
   try {
@@ -533,7 +1171,8 @@ async function openBrowse(dir = "") {
       const div = document.createElement("div");
       div.className = "browse-item";
       const left = document.createElement("span");
-      left.textContent = "📁 " + d.name;
+      left.className = "browse-left";
+      left.append(makeSvgIcon("folder"), document.createTextNode(d.name));
       const right = document.createElement("span");
       right.className = "sub";
       right.textContent = "folder";
@@ -545,7 +1184,8 @@ async function openBrowse(dir = "") {
       const div = document.createElement("div");
       div.className = "browse-item";
       const left = document.createElement("span");
-      left.textContent = "🎬 " + f.name;
+      left.className = "browse-left";
+      left.append(makeSvgIcon("video"), document.createTextNode(f.name));
       const right = document.createElement("span");
       right.className = "sub";
       right.textContent = f.mb + " MB";
@@ -566,12 +1206,19 @@ async function openBrowse(dir = "") {
 }
 $("browseBtn").onclick = () => openBrowse($("inputPath").value.trim());
 $("closeModalBtn").onclick = () => $("browseModal").classList.add("hidden");
+$("browseModal").addEventListener("click", (e) => {
+  if (e.target === $("browseModal")) $("browseModal").classList.add("hidden");
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("browseModal").classList.add("hidden");
+});
 $("chooseDirBtn").onclick = () => {
   $("inputPath").value = browseCurDir;
   $("browseModal").classList.add("hidden");
   updatePreview();
   inspectInput();
 };
+
 async function pickNative(kind) {
   try {
     const res = await api("/api/pick-native", { kind });
@@ -623,7 +1270,7 @@ function renderStatus(st) {
     if (st.state === "done") {
       $("statusLine").innerHTML =
         `<span class="badge">Done: ${Number(st.results.length)} / ${Number(st.total)} video(s)` +
-        ` -> ${Number(st.total_files)} file(s) (${escapeHtml(st.total_mb)} MB)</span>`;
+        ` &rarr; ${Number(st.total_files)} file(s) (${escapeHtml(st.total_mb)} MB)</span>`;
       if (lastOutDir) $("openOutBtn").classList.remove("hidden");
     } else if (st.state === "error") {
       $("statusLine").innerHTML = `<span class="badge err">${escapeHtml(st.error)}</span>`;
