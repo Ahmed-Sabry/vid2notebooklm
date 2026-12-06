@@ -7,7 +7,7 @@ Thank you for your interest in contributing to `vid2notebooklm`!
 Make sure `ffmpeg` and `ffprobe` are installed and available on your `PATH`, then set up a local virtual environment:
 
 ```bash
-git clone https://github.com/<your-username>/vid2notebooklm.git
+git clone https://github.com/Ahmed-Sabry/vid2notebooklm.git
 cd vid2notebooklm
 python3 -m venv .venv
 source .venv/bin/activate   # On Windows: .venv\Scripts\activate

@@ -1,5 +1,9 @@
 # vid2notebooklm
 
+[![CI](https://github.com/Ahmed-Sabry/vid2notebooklm/actions/workflows/ci.yml/badge.svg)](https://github.com/Ahmed-Sabry/vid2notebooklm/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 Convert lecture, course, and tutorial videos into **Google NotebookLM-ready** sources — compact spoken **audio (`.mp3`)** and **timestamped slide/whiteboard PDFs (`.pdf`)** — automatically kept under NotebookLM's **200 MB** per-file limit.
 
 ---

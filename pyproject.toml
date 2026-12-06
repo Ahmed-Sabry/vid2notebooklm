@@ -40,6 +40,11 @@ dev = [
 vid2notebooklm = "vid2notebooklm.cli:main"
 vid2notebooklm-gui = "vid2notebooklm.gui:main"
 
+[project.urls]
+Homepage = "https://github.com/Ahmed-Sabry/vid2notebooklm"
+Repository = "https://github.com/Ahmed-Sabry/vid2notebooklm"
+Issues = "https://github.com/Ahmed-Sabry/vid2notebooklm/issues"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
