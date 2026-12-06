@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import importlib.resources
+import json
 import re
 import sys
 import tempfile
+import threading
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
@@ -34,6 +38,9 @@ class VideoResult:
     skipped_audio: bool
     skipped_pdf: bool
     elapsed_sec: float
+
+
+ProgressCallback = Callable[[int, int, VideoResult | None, Path, str | None], None]
 
 
 def _natural_key(path: Path) -> list[int | str]:
@@ -151,6 +158,71 @@ def process_video(video_path: Path, out_dir: Path, opts: Options) -> VideoResult
     )
 
 
+def process_batch(
+    videos: list[Path],
+    out_dir: Path,
+    opts: Options,
+    on_progress: ProgressCallback | None = None,
+    cancel_event: threading.Event | None = None,
+) -> tuple[list[VideoResult], list[tuple[Path, str]]]:
+    """Process a list of videos in parallel and report per-video progress."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    results: list[VideoResult] = []
+    failures: list[tuple[Path, str]] = []
+    total = len(videos)
+
+    def _run_one(video: Path) -> VideoResult:
+        if cancel_event is not None and cancel_event.is_set():
+            raise RuntimeError("Cancelled")
+        return process_video(video, out_dir, opts)
+
+    if opts.jobs == 1 or total == 1:
+        for idx, video in enumerate(videos, start=1):
+            if cancel_event is not None and cancel_event.is_set():
+                break
+            try:
+                res = _run_one(video)
+                results.append(res)
+                if on_progress is not None:
+                    on_progress(idx, total, res, video, None)
+            except Exception as exc:  # noqa: BLE001
+                err = str(exc)
+                failures.append((video, err))
+                if on_progress is not None:
+                    on_progress(idx, total, None, video, err)
+    else:
+        with ThreadPoolExecutor(max_workers=min(opts.jobs, total)) as pool:
+            future_map = {
+                pool.submit(_run_one, video): (idx, video)
+                for idx, video in enumerate(videos, start=1)
+            }
+            for fut in as_completed(future_map):
+                idx, video = future_map[fut]
+                try:
+                    res = fut.result()
+                    results.append(res)
+                    if on_progress is not None:
+                        on_progress(idx, total, res, video, None)
+                except Exception as exc:  # noqa: BLE001
+                    err = str(exc)
+                    failures.append((video, err))
+                    if on_progress is not None:
+                        on_progress(idx, total, None, video, err)
+
+    order = {v: i for i, v in enumerate(videos)}
+    results.sort(key=lambda r: order.get(r.video, 0))
+    return results, failures
+
+
+def load_bundled_skill() -> str:
+    """Return the bundled agent SKILL.md markdown text."""
+    return (
+        importlib.resources.files("vid2notebooklm")
+        .joinpath("skill.md")
+        .read_text(encoding="utf-8")
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the CLI argument parser."""
     parser = argparse.ArgumentParser(
@@ -161,14 +233,37 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         epilog=(
             "Examples:\n"
-            "  vid2notebooklm lecture.mp4\n"
-            "  vid2notebooklm ~/Downloads/course -o ~/Downloads/course/notebooklm -j 4\n"
-            "  vid2notebooklm lecture.mp4 --ignore-region 0.72,0.0,0.28,0.30"
+            "  vid2notebooklm                          # interactive terminal wizard\n"
+            "  vid2notebooklm --gui                    # local web GUI in your browser\n"
+            "  vid2notebooklm lecture.mp4              # convert with smart defaults\n"
+            "  vid2notebooklm ~/Downloads/course -j 4 --max-slides 60\n"
+            "  vid2notebooklm ~/Downloads/course --json"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("inputs", nargs="+", type=Path, help="Video file(s) or folder(s)")
+    parser.add_argument(
+        "inputs",
+        nargs="*",
+        type=Path,
+        help="Video file(s) or folder(s) (omit to launch interactive wizard)",
+    )
     parser.add_argument("-o", "--out", dest="out_dir", type=Path, help="Output folder")
+
+    launch = parser.add_mutually_exclusive_group()
+    launch.add_argument(
+        "-i", "--interactive", action="store_true", help="Launch interactive terminal wizard"
+    )
+    launch.add_argument("--gui", action="store_true", help="Launch local Web GUI in browser")
+    launch.add_argument(
+        "--print-skill",
+        action="store_true",
+        help="Print the bundled agent SKILL.md instructions and exit",
+    )
+
+    parser.add_argument("--port", type=int, default=0, help="Port for --gui (default: auto)")
+    parser.add_argument(
+        "--no-browser", action="store_true", help="With --gui, do not auto-open browser"
+    )
 
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--audio-only", action="store_true", help="Extract audio only")
@@ -248,13 +343,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--dry-run", action="store_true", help="List discovered videos without converting"
     )
+    parser.add_argument(
+        "--json",
+        dest="json_output",
+        action="store_true",
+        help="Emit machine-readable JSON output to stdout",
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="Verbose logging")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
 
-def parse_options(argv: list[str] | None = None) -> tuple[list[Path], Options]:
-    """Parse CLI arguments into `(inputs, Options)` with validation."""
+def _parse_namespace(argv: list[str] | None = None) -> tuple[argparse.Namespace, Options]:
     parser = build_parser()
     ns = parser.parse_args(argv)
 
@@ -276,6 +376,8 @@ def parse_options(argv: list[str] | None = None) -> tuple[list[Path], Options]:
         parser.error("--max-mb must be in [1, 200]")
     if ns.jobs < 1:
         parser.error("--jobs must be >= 1")
+    if ns.port < 0 or ns.port > 65535:
+        parser.error("--port must be in [0, 65535]")
 
     region = None
     if ns.ignore_region is not None:
@@ -304,8 +406,15 @@ def parse_options(argv: list[str] | None = None) -> tuple[list[Path], Options]:
         hwaccel=not ns.no_hwaccel,
         keyframes_only=not ns.all_frames,
         dry_run=ns.dry_run,
+        json_output=ns.json_output,
         verbose=ns.verbose,
     )
+    return ns, opts
+
+
+def parse_options(argv: list[str] | None = None) -> tuple[list[Path], Options]:
+    """Parse CLI arguments into `(inputs, Options)` with validation."""
+    ns, opts = _parse_namespace(argv)
     return ns.inputs, opts
 
 
@@ -324,75 +433,147 @@ def _format_result(res: VideoResult, idx: int, total: int) -> str:
     return f"[{idx}/{total}] {res.video.name} -> {', '.join(parts)} ({res.elapsed_sec:.1f}s)"
 
 
+def _result_to_dict(res: VideoResult) -> dict[str, object]:
+    return {
+        "video": str(res.video),
+        "audio_files": [str(p) for p in res.audio_files],
+        "pdf_files": [str(p) for p in res.pdf_files],
+        "slide_count": res.slide_count,
+        "skipped_audio": res.skipped_audio,
+        "skipped_pdf": res.skipped_pdf,
+        "elapsed_sec": round(res.elapsed_sec, 2),
+        "output_bytes": sum(
+            p.stat().st_size for p in (*res.audio_files, *res.pdf_files) if p.is_file()
+        ),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
+    ns, opts = _parse_namespace(argv)
+
+    if ns.print_skill:
+        print(load_bundled_skill(), end="")
+        return 0
+
+    if ns.gui:
+        from vid2notebooklm.gui import launch_gui
+
+        return launch_gui(port=ns.port, open_browser=not ns.no_browser)
+
+    inputs: list[Path] = ns.inputs
+    if ns.interactive or (not inputs and sys.stdin.isatty() and not opts.json_output):
+        from vid2notebooklm.interactive import run_interactive
+
+        chosen = run_interactive(initial_inputs=inputs or None, base_opts=opts)
+        if chosen is None:
+            return 0
+        inputs, opts = chosen
+
+    if not inputs:
+        print(
+            "Error: provide video file(s)/folder(s), or run interactively / with --gui.",
+            file=sys.stderr,
+        )
+        return 2
+
     try:
-        inputs, opts = parse_options(argv)
         videos = discover_videos(inputs)
     except FileNotFoundError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
+        if opts.json_output:
+            print(json.dumps({"error": str(exc)}))
+        else:
+            print(f"Error: {exc}", file=sys.stderr)
         return 2
 
     if not videos:
-        print("No video files found.", file=sys.stderr)
+        if opts.json_output:
+            print(json.dumps({"error": "No video files found."}))
+        else:
+            print("No video files found.", file=sys.stderr)
         return 2
 
     out_dir = resolve_out_dir(inputs, opts.out_dir)
 
     if opts.dry_run:
-        print(f"Would process {len(videos)} video(s) into {out_dir}:")
-        for idx, video in enumerate(videos, start=1):
-            print(f"  {idx:02d}. {video}")
+        if opts.json_output:
+            payload = {
+                "version": __version__,
+                "out_dir": str(out_dir),
+                "dry_run": True,
+                "total_videos": len(videos),
+                "estimated_max_sources": (
+                    len(videos) * (1 if opts.audio_only or opts.slides_only else 2)
+                ),
+                "notebooklm_max_sources": NOTEBOOKLM_MAX_SOURCES,
+                "videos": [str(v) for v in videos],
+            }
+            print(json.dumps(payload, indent=2, ensure_ascii=False))
+        else:
+            print(f"Would process {len(videos)} video(s) into {out_dir}:")
+            for idx, video in enumerate(videos, start=1):
+                print(f"  {idx:02d}. {video}")
         return 0
 
     try:
         check_ffmpeg()
     except FFmpegError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
+        if opts.json_output:
+            print(json.dumps({"error": str(exc)}))
+        else:
+            print(f"Error: {exc}", file=sys.stderr)
         return 1
 
-    out_dir.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
-    results: list[VideoResult] = []
-    failures: list[tuple[Path, str]] = []
-    total = len(videos)
 
-    if opts.jobs == 1 or total == 1:
-        for idx, video in enumerate(videos, start=1):
-            try:
-                res = process_video(video, out_dir, opts)
-                results.append(res)
-                print(_format_result(res, idx, total))
-            except Exception as exc:  # noqa: BLE001
-                failures.append((video, str(exc)))
-                print(f"[{idx}/{total}] FAILED {video.name}: {exc}", file=sys.stderr)
-    else:
-        with ThreadPoolExecutor(max_workers=min(opts.jobs, total)) as pool:
-            future_map = {
-                pool.submit(process_video, video, out_dir, opts): (idx, video)
-                for idx, video in enumerate(videos, start=1)
-            }
-            for fut in as_completed(future_map):
-                idx, video = future_map[fut]
-                try:
-                    res = fut.result()
-                    results.append(res)
-                    print(_format_result(res, idx, total))
-                except Exception as exc:  # noqa: BLE001
-                    failures.append((video, str(exc)))
-                    print(f"[{idx}/{total}] FAILED {video.name}: {exc}", file=sys.stderr)
+    def _cli_progress(
+        idx: int,
+        total: int,
+        res: VideoResult | None,
+        video: Path,
+        err: str | None,
+    ) -> None:
+        if opts.json_output:
+            if err is not None:
+                print(f"[{idx}/{total}] FAILED {video.name}: {err}", file=sys.stderr)
+            return
+        if err is not None:
+            print(f"[{idx}/{total}] FAILED {video.name}: {err}", file=sys.stderr)
+        elif res is not None:
+            print(_format_result(res, idx, total))
+
+    results, failures = process_batch(videos, out_dir, opts, on_progress=_cli_progress)
 
     all_outputs = [p for r in results for p in (*r.audio_files, *r.pdf_files)]
-    total_mb = sum(p.stat().st_size for p in all_outputs if p.is_file()) / 1_000_000
+    total_bytes = sum(p.stat().st_size for p in all_outputs if p.is_file())
     elapsed = time.monotonic() - started
 
-    print(
-        f"\nDone: {len(results)}/{total} video(s) -> {len(all_outputs)} file(s) "
-        f"({total_mb:.1f} MB) in {elapsed:.1f}s -> {out_dir}"
-    )
-    if len(all_outputs) > NOTEBOOKLM_MAX_SOURCES:
+    if opts.json_output:
+        payload = {
+            "version": __version__,
+            "out_dir": str(out_dir),
+            "total_videos": len(videos),
+            "succeeded": len(results),
+            "failed": len(failures),
+            "total_files": len(all_outputs),
+            "total_bytes": total_bytes,
+            "total_mb": round(total_bytes / 1_000_000, 2),
+            "notebooklm_max_sources": NOTEBOOKLM_MAX_SOURCES,
+            "notebooklm_limit_exceeded": len(all_outputs) > NOTEBOOKLM_MAX_SOURCES,
+            "elapsed_sec": round(elapsed, 2),
+            "results": [_result_to_dict(r) for r in results],
+            "failures": [{"video": str(v), "error": e} for v, e in failures],
+        }
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+    else:
         print(
-            f"Note: {len(all_outputs)} files exceeds NotebookLM's {NOTEBOOKLM_MAX_SOURCES}-source "
-            "limit per notebook; split across 2 notebooks if needed."
+            f"\nDone: {len(results)}/{len(videos)} video(s) -> {len(all_outputs)} file(s) "
+            f"({total_bytes / 1_000_000:.1f} MB) in {elapsed:.1f}s -> {out_dir}"
         )
+        if len(all_outputs) > NOTEBOOKLM_MAX_SOURCES:
+            print(
+                f"Note: {len(all_outputs)} files exceeds NotebookLM's "
+                f"{NOTEBOOKLM_MAX_SOURCES}-source limit per notebook; split across 2 notebooks "
+                "if needed."
+            )
     return 1 if failures else 0

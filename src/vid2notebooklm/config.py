@@ -61,4 +61,5 @@ class Options:
     hwaccel: bool = True
     keyframes_only: bool = True
     dry_run: bool = False
+    json_output: bool = False
     verbose: bool = False

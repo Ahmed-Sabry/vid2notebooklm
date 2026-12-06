@@ -57,6 +57,26 @@ pip install -e .
 
 ## Quickstart
 
+### 1. Local Web GUI (easiest)
+```bash
+vid2notebooklm --gui
+# or
+vid2notebooklm-gui
+```
+Opens a clean local browser interface (`127.0.0.1`) with:
+- File/folder browser and live video count check
+- **Default (Recommended)** one-click mode vs expandable **Customize Settings** (max slides, interval, webcam ignore region, bitrate, etc.)
+- Live progress bar, per-video table, and copyable CLI command
+
+### 2. Interactive Terminal Wizard
+Run with no arguments (or `-i` / `--interactive`):
+```bash
+vid2notebooklm
+```
+Drag and drop a video or course folder, pick **Default (Recommended)** or **Customize settings**, and confirm.
+
+### 3. Direct CLI
+
 Convert a single video:
 ```bash
 vid2notebooklm "lecture-01.mp4"
@@ -79,12 +99,34 @@ vid2notebooklm ~/Downloads/my-course --dry-run
 
 ---
 
+## AI Agent Integration (`SKILL.md`, `AGENTS.md`, `--json`)
+
+`vid2notebooklm` is **agent-ready** out of the box:
+- **Repository discovery**: Includes [`.agents/skills/vid2notebooklm/SKILL.md`](.agents/skills/vid2notebooklm/SKILL.md) and [`AGENTS.md`](AGENTS.md).
+- **Install the skill globally** for any agent framework:
+  ```bash
+  mkdir -p ~/.agents/skills/vid2notebooklm
+  vid2notebooklm --print-skill > ~/.agents/skills/vid2notebooklm/SKILL.md
+  ```
+- **Machine-readable output**: Pass `--json` (optionally with `--dry-run`) for structured JSON output with file paths, sizes, slide counts, and NotebookLM source-limit status:
+  ```bash
+  vid2notebooklm ~/Downloads/my-course --json
+  ```
+
+---
+
 ## CLI Reference
 
 | Option | Default | Description |
 |---|---|---|
-| `inputs` | *(required)* | One or more video files or directories containing videos |
+| `inputs` | *(optional)* | Video file(s) or folders (omit to launch interactive wizard) |
 | `-o, --out DIR` | `<input>/notebooklm` | Output directory for generated `.mp3` and `.pdf` files |
+| `-i, --interactive` | `false` | Launch interactive terminal wizard |
+| `--gui` | `false` | Launch local Web GUI in your browser |
+| `--port PORT` | `0` (auto) | Port for `--gui` |
+| `--no-browser` | `false` | With `--gui`, do not auto-open browser |
+| `--print-skill` | `false` | Print bundled agent `SKILL.md` instructions and exit |
+| `--json` | `false` | Emit machine-readable JSON output to stdout |
 | `--audio-only` | `false` | Extract audio only (skip slide/whiteboard PDF generation) |
 | `--slides-only` | `false` | Generate slide/whiteboard PDF only (skip audio extraction) |
 | `--bitrate RATE` | `64k` | Audio bitrate (e.g., `48k`, `64k`, `96k`) |

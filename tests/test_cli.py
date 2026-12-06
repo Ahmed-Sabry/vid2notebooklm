@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
+from vid2notebooklm import __version__
 from vid2notebooklm.cli import discover_videos, main, parse_options
 
 
@@ -67,3 +69,35 @@ def test_skips_existing_outputs_without_overwrite(
     assert rc == 0
     captured = capsys.readouterr()
     assert "cached" in captured.out
+
+
+def test_json_dry_run_and_cached_output(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    video = tmp_path / "lesson.mp4"
+    video.write_bytes(b"0")
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    (out_dir / "lesson.mp3").write_bytes(b"ID3cached")
+    (out_dir / "lesson - slides.pdf").write_bytes(b"%PDF-cached")
+
+    assert main([str(tmp_path), "--dry-run", "--json"]) == 0
+    dry = json.loads(capsys.readouterr().out)
+    assert dry["dry_run"] is True
+    assert dry["total_videos"] == 1
+    assert dry["version"] == __version__
+
+    assert main([str(video), "-o", str(out_dir), "--json"]) == 0
+    done = json.loads(capsys.readouterr().out)
+    assert done["succeeded"] == 1
+    assert done["failed"] == 0
+    assert done["total_files"] == 2
+    assert done["notebooklm_limit_exceeded"] is False
+
+
+def test_print_skill_outputs_valid_frontmatter(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--print-skill"]) == 0
+    text = capsys.readouterr().out
+    assert text.startswith("---\nname: vid2notebooklm\n")
+    assert "vid2notebooklm" in text
+    assert "--dry-run --json" in text
