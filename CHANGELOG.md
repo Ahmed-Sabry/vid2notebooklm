@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-06
+
+### Added
+- **Live stage progress & instant Cancel**: `ffmpeg` and OCR subprocesses run with cancellable `Popen` handles so clicking **Cancel** aborts active work immediately, while the CLI, interactive wizard, and Web GUI display live per-video stages (`Extracting audio`, `Sampling frames`, `Detecting slides`, `Running OCR`, `Building PDF`).
+- **Auto-language OCR + Unicode Markdown notes**: `--ocr-langs` (`auto` by default using Apple Vision automatic language detection on macOS 13+, or Tesseract `-l`) and `--ocr-md` to export full-Unicode Markdown slide/whiteboard notes alongside PDFs.
+- **Upgraded Web GUI (`gui.html`)**: Packaged external HTML asset featuring a visual 16:9 webcam-mask preview, Pick Video + Pick Folder buttons, quick directory shortcuts, separate Audio/PDF size columns with one-click file open, `width`/`jpeg_quality`/`ocr_langs`/`ocr_md` controls, and a **Stop Server** button.
+- **Upgraded Interactive Wizard**: Multi-file drag-and-drop parsing, `[3] Open Web GUI` shortcut, all custom flags (`--ocr`, `--width`, `--dedup-threshold`, `--max-mb`, `--all-frames`), strict validation re-prompts, Windows CLI quoting, and a 50-source NotebookLM limit warning.
+
+### Fixed
+- **XSS & path security in Web GUI**: Eliminated raw `innerHTML` interpolation of filenames/paths/errors, restricted `/api/open` strictly to files inside the active output directory, handled broken symlinks in `/api/browse`, and fixed empty-input coercion bugs (`minStable`, `dedup`).
+- **Improved whiteboard & webcam detection**: Active-region blank check ignores masked webcam corners, while per-cell changed-pixel fraction catches thin whiteboard pen strokes more reliably.
+- **Parallel safety & validation**: Added unique per-task temp file tokens, duplicate input stem disambiguation across directories, upfront `--bitrate` validation, UTF-8 subprocess decoding on Windows, and green FFmpeg provisioning in Windows CI.
+
 ## [0.2.1] - 2026-12-06
 
 ### Fixed

@@ -1,13 +1,14 @@
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "vid2notebooklm"
-version = "0.2.1"
+version = "0.3.0"
 description = "Convert lecture and course videos into NotebookLM-ready audio (.mp3) and timestamped slide/whiteboard PDFs under the 200 MB limit."
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Ahmed Sabry" }]
 requires-python = ">=3.10"
 keywords = ["notebooklm", "video", "slides", "whiteboard", "ffmpeg", "pdf", "audio", "study"]
@@ -49,7 +50,7 @@ Issues = "https://github.com/Ahmed-Sabry/vid2notebooklm/issues"
 where = ["src"]
 
 [tool.setuptools.package-data]
-vid2notebooklm = ["skill.md"]
+vid2notebooklm = ["skill.md", "gui.html"]
 
 [tool.ruff]
 line-length = 100

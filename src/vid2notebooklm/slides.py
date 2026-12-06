@@ -46,8 +46,6 @@ def compute_signature(
         with Image.open(image_or_path) as img:
             gray = img.convert("L").resize((_THUMB_W, _THUMB_H), Image.Resampling.BILINEAR)
 
-    lo, hi = gray.getextrema()
-    is_blank = (hi - lo) < 12
     raw = gray.tobytes()
 
     cells: list[bytes] = []
@@ -67,11 +65,20 @@ def compute_signature(
 
     if not active:
         active = list(range(len(cells)))
+    lo = min(min(cells[i]) for i in active)
+    hi = max(max(cells[i]) for i in active)
+    is_blank = (hi - lo) < 12
     return FrameSig(cells=tuple(cells), active_indices=tuple(active), is_blank=is_blank)
 
 
-def changed_cell_ratio(a: FrameSig, b: FrameSig, pixel_tol: int = 18) -> float:
-    """Return the fraction of unmasked grid cells that differ significantly."""
+def changed_cell_ratio(
+    a: FrameSig,
+    b: FrameSig,
+    pixel_tol: int = 18,
+    stroke_pixel_tol: int = 24,
+    stroke_pixel_frac: float = 0.12,
+) -> float:
+    """Return the fraction of unmasked grid cells with significant scene or stroke change."""
     active = a.active_indices
     if not active:
         return 0.0
@@ -79,8 +86,15 @@ def changed_cell_ratio(a: FrameSig, b: FrameSig, pixel_tol: int = 18) -> float:
     for idx in active:
         ca = a.cells[idx]
         cb = b.cells[idx]
-        mean_diff = sum(abs(p - q) for p, q in zip(ca, cb, strict=True)) / len(ca)
-        if mean_diff > pixel_tol:
+        total_diff = 0
+        stroke_pixels = 0
+        for p, q in zip(ca, cb, strict=True):
+            diff = abs(p - q)
+            total_diff += diff
+            if diff >= stroke_pixel_tol:
+                stroke_pixels += 1
+        n = len(ca)
+        if (total_diff / n) > pixel_tol or (stroke_pixels / n) >= stroke_pixel_frac:
             changed += 1
     return changed / len(active)
 

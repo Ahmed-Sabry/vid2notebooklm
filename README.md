@@ -29,7 +29,9 @@ Google NotebookLM has two constraints when studying from local videos:
   - Rejects continuous live-action/driving motion via `--min-stable-sec` while capturing whiteboard pauses.
   - Deduplicates repeated slides when the presenter flips back and forth.
 - **Ignore webcam overlay (`--ignore-region`)**: Mask out a corner talking-head webcam (e.g., `0.72,0.0,0.28,0.30`) so presenter movement doesn't trigger duplicate slides.
+- **Searchable OCR PDFs (`--ocr`, `--ocr-langs`, `--ocr-md`)**: Embed invisible searchable OCR text inside the PDF (Apple Vision auto-language detection on macOS or Tesseract on Linux/Windows) plus optional full-Unicode `.md` whiteboard notes.
 - **Guaranteed `< 200 MB` outputs**: Automatically splits any oversized audio or PDF file into `part 1`, `part 2`, etc. (`--max-mb 190` by default).
+- **Instant Cancel & live stage progress**: Both CLI/interactive mode and the Web GUI show active stage progress (`Extracting audio`, `Sampling frames`, `Running OCR`, `Building PDF`) and abort active FFmpeg/OCR subprocesses immediately on cancel.
 - **Hardware-accelerated & parallel**: Uses Apple Silicon `videotoolbox` on macOS when available (with automatic software fallback) and processes multiple videos in parallel (`--jobs`).
 - **Safe to re-run**: Skips already-converted outputs unless `--overwrite` is passed, and warns if total generated files exceed NotebookLM's 50-source-per-notebook limit.
 
@@ -48,13 +50,18 @@ Google NotebookLM has two constraints when studying from local videos:
 ## Installation
 
 ```bash
-# With pipx (recommended for CLI tools)
-pipx install .
+# Install directly from GitHub with pipx (recommended for CLI tools)
+pipx install git+https://github.com/Ahmed-Sabry/vid2notebooklm.git
 
-# Or in a local virtual environment
+# Or with pip
+pip install git+https://github.com/Ahmed-Sabry/vid2notebooklm.git
+
+# Or from a local clone for development
+git clone https://github.com/Ahmed-Sabry/vid2notebooklm.git
+cd vid2notebooklm
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
 ```
 
 ---
@@ -68,9 +75,11 @@ vid2notebooklm --gui
 vid2notebooklm-gui
 ```
 Opens a clean local browser interface (`127.0.0.1`) with:
-- File/folder browser and live video count check
-- **Default (Recommended)** one-click mode vs expandable **Customize Settings** (max slides, interval, webcam ignore region, bitrate, etc.)
-- Live progress bar, per-video table, and copyable CLI command
+- File/folder browser with quick shortcuts and live video count check
+- **Default (Recommended)** one-click mode vs expandable **Customize Settings** (max slides, interval, OCR + languages, visual 16:9 webcam mask preview, bitrate, etc.)
+- Live per-video stage progress bar, separate Audio/PDF size table with one-click file open, copyable CLI command, and **Stop Server** button
+
+![vid2notebooklm Web GUI](docs/assets/gui.png)
 
 ### 2. Interactive Terminal Wizard
 Run with no arguments (or `-i` / `--interactive`):
@@ -144,6 +153,8 @@ vid2notebooklm ~/Downloads/my-course --dry-run
 | `--ignore-region X,Y,W,H` | `none` | Normalized `0.0–1.0` rectangle to ignore (e.g., webcam overlay) |
 | `--jpeg-quality Q` | `82` | JPEG compression quality inside the PDF (`1–95`) |
 | `--ocr` | `false` | Embed searchable OCR text layer in PDF (Apple Vision on macOS or Tesseract) |
+| `--ocr-langs LANGS` | `auto` | OCR language codes (comma-separated, e.g. `en-US,de-DE` or `auto`) |
+| `--ocr-md` | `false` | With `--ocr`, also export a full-Unicode `.md` whiteboard notes file |
 | `--max-mb MB` | `190` | Max size per output file in MB before auto-splitting |
 | `-j, --jobs N` | `2` | Number of videos to process in parallel |
 | `--overwrite` | `false` | Re-generate outputs even if they already exist |

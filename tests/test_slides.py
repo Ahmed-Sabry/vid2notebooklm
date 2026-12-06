@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from vid2notebooklm.config import Options, parse_region
-from vid2notebooklm.slides import select_key_frames
+from vid2notebooklm.slides import compute_signature, select_key_frames
 
 
 def _save_slide(
@@ -153,3 +153,47 @@ def test_max_slides_cap_preserves_first_and_last(tmp_path: Path) -> None:
     assert len(selected) == 3
     assert selected[0][1].name == "u_0.jpg"
     assert selected[-1][1].name == "u_5.jpg"
+
+
+def test_blank_frame_ignores_webcam_corner_and_detects_thin_whiteboard_strokes(
+    tmp_path: Path,
+) -> None:
+    region = parse_region("0.72,0.0,0.28,0.40")
+    # Pure black main screen with bright webcam corner inside --ignore-region must be skipped.
+    black_cam = _save_slide(
+        tmp_path / "black_cam.jpg",
+        (0, 0, 0),
+        [((240, 10, 315, 70), (240, 220, 200))],
+    )
+    assert compute_signature(black_cam, ignore_region=None).is_blank is False
+    assert compute_signature(black_cam, ignore_region=region).is_blank is True
+
+    wb_title = _save_slide(
+        tmp_path / "wb0.jpg",
+        (245, 245, 245),
+        [((20, 12, 160, 28), (30, 30, 30))],
+    )
+    # Add thin dark pen strokes across the whiteboard.
+    wb_drawn_img = Image.open(wb_title).convert("RGB")
+    draw = ImageDraw.Draw(wb_drawn_img)
+    for y in (48, 76, 104, 132, 156):
+        draw.line([(30, y), (210, y)], fill=(15, 15, 15), width=3)
+    wb_drawn = tmp_path / "wb1.jpg"
+    wb_drawn_img.save(wb_drawn, "JPEG")
+
+    frames = [
+        (0.0, black_cam),
+        (5.0, black_cam),
+        (10.0, wb_title),
+        (15.0, wb_title),
+        (20.0, wb_drawn),
+        (25.0, wb_drawn),
+    ]
+    opts = Options(
+        interval=5.0,
+        min_stable_sec=5.0,
+        threshold=0.18,
+        ignore_region=region,
+    )
+    selected = select_key_frames(frames, opts)
+    assert [p.name for _, p in selected] == ["wb0.jpg", "wb1.jpg"]

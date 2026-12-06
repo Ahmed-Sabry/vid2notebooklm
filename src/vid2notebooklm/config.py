@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -10,6 +11,17 @@ VIDEO_EXTENSIONS: frozenset[str] = frozenset(
 )
 NOTEBOOKLM_MAX_MB = 200
 NOTEBOOKLM_MAX_SOURCES = 50
+BITRATE_PATTERN = re.compile(r"^\d+[kKmM]$")
+
+
+def validate_bitrate(raw: str) -> str:
+    """Validate and normalize an FFmpeg audio bitrate string like `64k`."""
+    cleaned = raw.strip()
+    if not BITRATE_PATTERN.match(cleaned) or int(cleaned[:-1]) <= 0:
+        raise ValueError(
+            f"Invalid bitrate {raw!r}. Expected format like '48k', '64k', or '96k'."
+        )
+    return cleaned.lower()
 
 
 @dataclass(frozen=True)
@@ -56,6 +68,8 @@ class Options:
     ignore_region: Region | None = None
     jpeg_quality: int = 82
     ocr: bool = False
+    ocr_langs: str = "auto"
+    ocr_md: bool = False
     max_mb: int = 190
     jobs: int = 2
     overwrite: bool = False

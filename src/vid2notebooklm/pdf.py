@@ -6,11 +6,13 @@ import contextlib
 import io
 import math
 import os
+import uuid
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 from vid2notebooklm.config import Options
+from vid2notebooklm.ffmpeg import replace_with_retry
 
 _BANNER_HEIGHT = 32
 _BANNER_BG = (24, 24, 27)
@@ -154,7 +156,7 @@ def _write_pdf_document(
     kids = " ".join(f"{pid} 0 R" for pid in page_ids)
     objects[2] = f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>".encode("ascii")
 
-    tmp_path = dest_path.parent / f".tmp-{os.getpid()}-{dest_path.name}"
+    tmp_path = dest_path.parent / f".tmp-{os.getpid()}-{uuid.uuid4().hex[:8]}-{dest_path.name}"
     try:
         out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
         offsets: dict[int, int] = {}
@@ -177,7 +179,7 @@ def _write_pdf_document(
             ).encode("ascii")
         )
         tmp_path.write_bytes(out)
-        tmp_path.replace(dest_path)
+        replace_with_retry(tmp_path, dest_path)
     finally:
         if tmp_path.exists():
             with contextlib.suppress(OSError):
@@ -217,3 +219,37 @@ def build_slides_pdf(
         _write_pdf_document(chunk, text_chunk, part_dest, total, start + 1, opts.jpeg_quality)
         outputs.append(part_dest)
     return outputs
+
+
+def write_ocr_markdown(
+    slides: list[tuple[float, Path]],
+    ocr_texts: list[str],
+    out_dir: Path,
+    stem: str,
+) -> Path | None:
+    """Write a UTF-8 Markdown sidecar preserving Unicode OCR text across all scripts."""
+    if not slides:
+        return None
+    total = len(slides)
+    sections = [f"# {stem} — Slides & Whiteboard Notes\n"]
+    has_text = False
+    for idx, (ts, _path) in enumerate(slides, start=1):
+        text = ocr_texts[idx - 1].strip() if idx - 1 < len(ocr_texts) else ""
+        if text:
+            has_text = True
+        body = text if text else "_(no readable text detected)_"
+        sections.append(f"## Slide {idx} / {total} ({format_timestamp(ts)})\n\n{body}\n")
+
+    if not has_text:
+        return None
+
+    dest = out_dir / f"{stem} - slides.md"
+    tmp_path = out_dir / f".tmp-{os.getpid()}-{uuid.uuid4().hex[:8]}-{dest.name}"
+    try:
+        tmp_path.write_text("\n".join(sections), encoding="utf-8")
+        replace_with_retry(tmp_path, dest)
+    finally:
+        if tmp_path.exists():
+            with contextlib.suppress(OSError):
+                tmp_path.unlink()
+    return dest

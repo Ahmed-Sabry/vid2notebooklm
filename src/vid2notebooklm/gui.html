@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vid2notebooklm</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --muted: #94a3b8; --text: #f8fafc;
+    --border: #334155; --accent: #38bdf8; --accent-fg: #082f49;
+    --ok: #34d399; --err: #f87171; --warn: #fbbf24; --input: #0b1220;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --muted: #475569; --text: #0f172a;
+      --border: #cbd5e1; --accent: #0284c7; --accent-fg: #ffffff;
+      --ok: #059669; --err: #dc2626; --warn: #d97706; --input: #f8fafc;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 16px; background: var(--bg); color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 18px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; display: grid; gap: 14px;
+  }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  label {
+    font-size: 13px; font-weight: 600; display: block; margin-bottom: 4px; color: var(--muted);
+  }
+  input[type="text"], input[type="number"], select {
+    width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--input); color: var(--text); font: inherit;
+  }
+  .grow { flex: 1 1 260px; }
+  button {
+    padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--input); color: var(--text); font: inherit; font-weight: 600;
+    cursor: pointer;
+  }
+  button.sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+  button.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+  button.danger { border-color: var(--err); color: var(--err); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .pill-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--input); color: var(--text); cursor: pointer;
+    font-weight: 600; font-size: 13px;
+  }
+  .pill.active { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: start; }
+  .hidden { display: none !important; }
+  .badge { font-size: 13px; color: var(--ok); font-weight: 600; }
+  .badge.warn { color: var(--warn); }
+  .badge.err { color: var(--err); }
+  .cmd-box {
+    background: var(--input); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow-x: auto; white-space: nowrap; color: var(--muted);
+  }
+  .bar-wrap {
+    height: 10px; background: var(--input); border-radius: 999px;
+    overflow: hidden; border: 1px solid var(--border);
+  }
+  .bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+  .bar.indeterminate {
+    width: 100% !important;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--accent),
+      var(--accent) 12px,
+      rgba(56, 189, 248, 0.35) 12px,
+      rgba(56, 189, 248, 0.35) 24px
+    );
+    background-size: 34px 34px;
+    animation: stripeShift 1s linear infinite;
+  }
+  @keyframes stripeShift {
+    from { background-position: 0 0; }
+    to { background-position: 34px 0; }
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; }
+  .webcam-box {
+    display: flex; align-items: center; gap: 10px; margin-top: 6px;
+  }
+  .cam-frame {
+    position: relative; width: 88px; height: 50px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--input); overflow: hidden; flex-shrink: 0;
+  }
+  .cam-mask {
+    position: absolute; background: rgba(248, 113, 113, 0.42);
+    border: 1px dashed var(--err); border-radius: 2px;
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+  }
+  .modal {
+    width: 100%; max-width: 680px; max-height: 82vh; background: var(--card);
+    border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    display: grid; grid-template-rows: auto auto auto 1fr; gap: 10px;
+  }
+  .browse-list {
+    overflow-y: auto; border: 1px solid var(--border);
+    border-radius: 8px; background: var(--input);
+  }
+  .browse-item {
+    display: flex; justify-content: space-between; padding: 8px 12px;
+    border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13px;
+  }
+  .browse-item:hover { background: rgba(56,189,248,0.12); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>vid2notebooklm</h1>
+      <div class="sub">
+        Convert course videos into NotebookLM-ready MP3 audio + searchable slide PDFs (&lt; 200 MB)
+      </div>
+    </div>
+    <div class="row">
+      <span class="sub">v__VERSION__</span>
+      <button id="stopServerBtn" type="button" class="sm">Stop Server</button>
+    </div>
+  </header>
+
+  <section id="ffmpegWarn" class="card hidden">
+    <div class="badge err">
+      FFmpeg was not detected on PATH. Install FFmpeg before converting videos.
+    </div>
+  </section>
+
+  <section class="card">
+    <div>
+      <label for="inputPath">1. Video file or course folder</label>
+      <div class="row">
+        <div class="grow">
+          <input id="inputPath" type="text" placeholder="/Users/you/Downloads/course-folder">
+        </div>
+        <button id="browseBtn" type="button">Browse...</button>
+        <button id="nativeFolderBtn" type="button" class="hidden">Pick Folder...</button>
+        <button id="nativeFileBtn" type="button" class="hidden">Pick Video...</button>
+      </div>
+    </div>
+    <div id="inspectMsg" class="sub">Choose a video file or folder to inspect.</div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content: space-between;">
+      <div>
+        <label style="margin:0;">2. Mode &amp; Configuration</label>
+        <div class="sub" id="modeHint">
+          Default: Mono MP3 (64k) + Slides PDF (up to 120 slides, 5s interval, &lt; 190 MB)
+        </div>
+      </div>
+      <div class="pill-group">
+        <button id="modeDefault" type="button" class="pill active">Default (Recommended)</button>
+        <button id="modeCustom" type="button" class="pill">Customize Settings</button>
+      </div>
+    </div>
+
+    <div id="customPanel" class="hidden"
+         style="display:grid; gap:14px; border-top:1px solid var(--border); padding-top:14px;">
+      <div class="grid">
+        <div style="grid-column: 1 / -1;">
+          <label for="outDir">Output folder (leave blank for &lt;input&gt;/notebooklm)</label>
+          <input id="outDir" type="text" placeholder="Auto: <input folder>/notebooklm">
+        </div>
+        <div>
+          <label for="outputMode">Outputs</label>
+          <select id="outputMode">
+            <option value="both">Audio (.mp3) + Slides (.pdf)</option>
+            <option value="audio">Audio only</option>
+            <option value="slides">Slides PDF only</option>
+          </select>
+        </div>
+        <div>
+          <label for="maxSlides">Max slides (0 = all)</label>
+          <input id="maxSlides" type="number" min="0" value="120">
+        </div>
+        <div>
+          <label for="interval">Sample interval (s)</label>
+          <input id="interval" type="number" min="0.5" step="0.5" value="5">
+        </div>
+        <div>
+          <label for="minStable">Min stable (s, 0 = all)</label>
+          <input id="minStable" type="number" min="0" step="0.5" value="5">
+        </div>
+        <div>
+          <label for="threshold">Scene change (0.05–1)</label>
+          <input id="threshold" type="number" min="0.05" max="1" step="0.05" value="0.20">
+        </div>
+        <div>
+          <label for="dedup">Duplicate filter (0–1)</label>
+          <input id="dedup" type="number" min="0" max="1" step="0.02" value="0.08">
+        </div>
+        <div>
+          <label for="widthPx">Max slide width (px)</label>
+          <input id="widthPx" type="number" min="160" step="80" value="1280">
+        </div>
+        <div>
+          <label for="jpegQuality">JPEG quality (1–95)</label>
+          <input id="jpegQuality" type="number" min="1" max="95" value="82">
+        </div>
+        <div>
+          <label for="webcamPreset">Ignore webcam corner</label>
+          <select id="webcamPreset">
+            <option value="">None</option>
+            <option value="0.72,0.0,0.28,0.30">Top-right corner</option>
+            <option value="0.0,0.0,0.28,0.30">Top-left corner</option>
+            <option value="0.72,0.70,0.28,0.30">Bottom-right corner</option>
+            <option value="0.0,0.70,0.28,0.30">Bottom-left corner</option>
+            <option value="custom">Custom (x,y,w,h)</option>
+          </select>
+          <div id="webcamPreviewWrap" class="webcam-box hidden">
+            <div class="cam-frame" title="Masked webcam region on 16:9 frame">
+              <div id="camMaskBox" class="cam-mask"></div>
+            </div>
+            <span class="sub" id="camMaskLabel"></span>
+          </div>
+        </div>
+        <div id="customRegionWrap" class="hidden">
+          <label for="customRegion">Custom region (x,y,w,h)</label>
+          <input id="customRegion" type="text" placeholder="0.72,0.0,0.28,0.30">
+        </div>
+        <div>
+          <label for="audioFormat">Audio format</label>
+          <select id="audioFormat">
+            <option value="mp3">MP3</option>
+            <option value="m4a">M4A (AAC)</option>
+          </select>
+        </div>
+        <div>
+          <label for="bitrate">Audio bitrate</label>
+          <select id="bitrate">
+            <option value="48k">48k (smallest)</option>
+            <option value="64k" selected>64k (recommended)</option>
+            <option value="96k">96k (high)</option>
+          </select>
+        </div>
+        <div>
+          <label for="maxMb">Max file size (MB)</label>
+          <input id="maxMb" type="number" min="1" max="200" value="190">
+        </div>
+        <div>
+          <label for="jobs">Parallel workers</label>
+          <input id="jobs" type="number" min="1" max="16" value="2">
+        </div>
+        <div>
+          <label for="ocrLangs">OCR languages</label>
+          <input id="ocrLangs" type="text" value="auto" placeholder="auto or en-US,de-DE">
+        </div>
+      </div>
+      <div class="row">
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+          <input id="overwrite" type="checkbox"> Overwrite existing outputs
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+          <input id="allFrames" type="checkbox"> Decode all frames (slower, for sparse keyframes)
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+          <input id="ocr" type="checkbox"> Embed OCR text layer
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+          <input id="ocrMd" type="checkbox"> Also export Unicode OCR .md notes
+        </label>
+      </div>
+    </div>
+
+    <div class="row">
+      <div id="cliPreview" class="cmd-box grow">vid2notebooklm &lt;path&gt;</div>
+      <button id="copyCmdBtn" type="button">Copy CLI</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content: space-between;">
+      <div class="row">
+        <button id="startBtn" type="button" class="primary">Convert to NotebookLM</button>
+        <button id="cancelBtn" type="button" class="danger hidden">Cancel</button>
+      </div>
+      <button id="openOutBtn" type="button" class="hidden">Open Output Folder</button>
+    </div>
+
+    <div id="progressWrap" class="hidden" style="display:grid; gap:10px;">
+      <div class="bar-wrap"><div id="progressBar" class="bar"></div></div>
+      <div id="statusLine" class="sub">Waiting...</div>
+      <div id="stageLine" class="sub hidden"></div>
+      <div id="limitWarn" class="badge warn hidden"></div>
+      <table>
+        <thead><tr><th>Video</th><th>Audio</th><th>Slides PDF</th><th>Time</th><th>Open</th></tr></thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="browseModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="row" style="justify-content: space-between;">
+      <strong>Select a video file or folder</strong>
+      <button id="closeModalBtn" type="button">Close</button>
+    </div>
+    <div id="shortcutRow" class="pill-group"></div>
+    <div class="row">
+      <button id="upDirBtn" type="button">Up</button>
+      <div id="browseCur" class="cmd-box grow"></div>
+      <button id="chooseDirBtn" type="button" class="primary">Use This Folder</button>
+    </div>
+    <div id="browseList" class="browse-list"></div>
+  </div>
+</div>
+
+<script>
+const CSRF = "__CSRF_TOKEN__";
+const IS_MAC = __IS_MAC__;
+const HAS_FFMPEG = __HAS_FFMPEG__;
+let isCustom = false;
+let pollTimer = null;
+let lastOutDir = "";
+let browseCurDir = "";
+
+const $ = (id) => document.getElementById(id);
+if (!HAS_FFMPEG) $("ffmpegWarn").classList.remove("hidden");
+if (IS_MAC) {
+  $("nativeFolderBtn").classList.remove("hidden");
+  $("nativeFileBtn").classList.remove("hidden");
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[ch]);
+}
+
+function numOr(id, fallback) {
+  const raw = $(id).value.trim();
+  if (raw === "") return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function baseName(filePath) {
+  return String(filePath).split(/[\\/]/).pop() || String(filePath);
+}
+
+async function api(path, body = null) {
+  const opts = body === null
+    ? { method: "GET" }
+    : {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF },
+        body: JSON.stringify(body),
+      };
+  const res = await fetch(path, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+
+function updateWebcamPreview() {
+  let region = $("webcamPreset").value;
+  if (region === "custom") region = $("customRegion").value.trim();
+  const wrap = $("webcamPreviewWrap");
+  if (!region) {
+    wrap.classList.add("hidden");
+    return;
+  }
+  const parts = region.split(",").map((s) => Number(s.trim()));
+  if (parts.length !== 4 || parts.some((v) => !Number.isFinite(v))) {
+    wrap.classList.add("hidden");
+    return;
+  }
+  const [x, y, w, h] = parts;
+  if (x < 0 || x >= 1 || y < 0 || y >= 1 || w <= 0 || w > 1 || h <= 0 || h > 1) {
+    wrap.classList.add("hidden");
+    return;
+  }
+  const box = $("camMaskBox");
+  box.style.left = Math.max(0, Math.min(100, x * 100)) + "%";
+  box.style.top = Math.max(0, Math.min(100, y * 100)) + "%";
+  box.style.width = Math.max(2, Math.min(100, w * 100)) + "%";
+  box.style.height = Math.max(2, Math.min(100, h * 100)) + "%";
+  $("camMaskLabel").textContent = "Masked box";
+  wrap.classList.remove("hidden");
+}
+
+function setMode(custom) {
+  isCustom = custom;
+  $("modeDefault").classList.toggle("active", !custom);
+  $("modeCustom").classList.toggle("active", custom);
+  $("customPanel").classList.toggle("hidden", !custom);
+  updatePreview();
+}
+$("modeDefault").onclick = () => setMode(false);
+$("modeCustom").onclick = () => setMode(true);
+$("webcamPreset").onchange = () => {
+  $("customRegionWrap").classList.toggle("hidden", $("webcamPreset").value !== "custom");
+  updateWebcamPreview();
+  updatePreview();
+};
+$("customRegion").addEventListener("input", updateWebcamPreview);
+
+function currentPayload() {
+  if (!isCustom) {
+    return { input: $("inputPath").value.trim(), mode: "both", max_slides: 120, jobs: 2 };
+  }
+  let region = $("webcamPreset").value;
+  if (region === "custom") region = $("customRegion").value.trim();
+  return {
+    input: $("inputPath").value.trim(),
+    out_dir: $("outDir").value.trim(),
+    mode: $("outputMode").value,
+    max_slides: numOr("maxSlides", 120),
+    interval: numOr("interval", 5),
+    min_stable_sec: numOr("minStable", 5),
+    threshold: numOr("threshold", 0.2),
+    dedup_threshold: numOr("dedup", 0.08),
+    width: numOr("widthPx", 1280),
+    jpeg_quality: numOr("jpegQuality", 82),
+    ignore_region: region,
+    audio_format: $("audioFormat").value,
+    bitrate: $("bitrate").value,
+    max_mb: numOr("maxMb", 190),
+    jobs: numOr("jobs", 2),
+    overwrite: $("overwrite").checked,
+    all_frames: $("allFrames").checked,
+    ocr: $("ocr").checked,
+    ocr_langs: $("ocrLangs").value.trim() || "auto",
+    ocr_md: $("ocrMd").checked,
+  };
+}
+
+function updatePreview() {
+  const p = currentPayload();
+  const q = (s) => {
+    if (!s) return "<path>";
+    if (/\s/.test(s)) {
+      const safe = s.endsWith("\\") ? s + "\\" : s;
+      return '"' + safe + '"';
+    }
+    return s;
+  };
+  const parts = ["vid2notebooklm", q(p.input)];
+  if (isCustom) {
+    if (p.out_dir) parts.push("-o", q(p.out_dir));
+    if (p.mode === "audio") parts.push("--audio-only");
+    if (p.mode === "slides") parts.push("--slides-only");
+    if (p.max_slides !== 120) parts.push("--max-slides", p.max_slides);
+    if (p.interval !== 5) parts.push("--interval", p.interval);
+    if (p.min_stable_sec !== 5) parts.push("--min-stable-sec", p.min_stable_sec);
+    if (p.threshold !== 0.2) parts.push("--threshold", p.threshold);
+    if (p.dedup_threshold !== 0.08) parts.push("--dedup-threshold", p.dedup_threshold);
+    if (p.width !== 1280) parts.push("--width", p.width);
+    if (p.jpeg_quality !== 82) parts.push("--jpeg-quality", p.jpeg_quality);
+    if (p.ignore_region) parts.push("--ignore-region", p.ignore_region);
+    if (p.audio_format !== "mp3") parts.push("--audio-format", p.audio_format);
+    if (p.bitrate !== "64k") parts.push("--bitrate", p.bitrate);
+    if (p.max_mb !== 190) parts.push("--max-mb", p.max_mb);
+    if (p.jobs !== 2) parts.push("-j", p.jobs);
+    if (p.overwrite) parts.push("--overwrite");
+    if (p.all_frames) parts.push("--all-frames");
+    if (p.ocr) {
+      parts.push("--ocr");
+      if (p.ocr_langs && p.ocr_langs !== "auto") parts.push("--ocr-langs", q(p.ocr_langs));
+      if (p.ocr_md) parts.push("--ocr-md");
+    }
+  }
+  $("cliPreview").textContent = parts.join(" ");
+}
+
+for (const el of document.querySelectorAll("#inputPath, #customPanel input, #customPanel select")) {
+  el.addEventListener("input", updatePreview);
+  el.addEventListener("change", updatePreview);
+}
+
+let inspectTimer = null;
+async function inspectInput() {
+  const val = $("inputPath").value.trim();
+  if (!val) { $("inspectMsg").textContent = "Choose a video file or folder to inspect."; return; }
+  try {
+    const info = await api("/api/inspect", { input: val });
+    $("inspectMsg").innerHTML =
+      `<span class="badge">Found ${Number(info.count)} video(s)</span> — output: ${escapeHtml(info.default_out_dir)}`;
+  } catch (err) {
+    $("inspectMsg").innerHTML = `<span class="badge err">${escapeHtml(err.message)}</span>`;
+  }
+}
+$("inputPath").addEventListener("input", () => {
+  clearTimeout(inspectTimer);
+  inspectTimer = setTimeout(inspectInput, 300);
+});
+
+$("copyCmdBtn").onclick = async () => {
+  await navigator.clipboard.writeText($("cliPreview").textContent);
+  $("copyCmdBtn").textContent = "Copied!";
+  setTimeout(() => $("copyCmdBtn").textContent = "Copy CLI", 1200);
+};
+
+async function openBrowse(dir = "") {
+  try {
+    const data = await api("/api/browse", { path: dir });
+    browseCurDir = data.current;
+    $("browseCur").textContent = data.current;
+
+    const shortcuts = $("shortcutRow");
+    shortcuts.innerHTML = "";
+    for (const s of (data.shortcuts || [])) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sm";
+      btn.textContent = s.label;
+      btn.onclick = () => openBrowse(s.path);
+      shortcuts.appendChild(btn);
+    }
+
+    const list = $("browseList");
+    list.innerHTML = "";
+    for (const d of data.dirs) {
+      const div = document.createElement("div");
+      div.className = "browse-item";
+      const left = document.createElement("span");
+      left.textContent = "📁 " + d.name;
+      const right = document.createElement("span");
+      right.className = "sub";
+      right.textContent = "folder";
+      div.append(left, right);
+      div.onclick = () => openBrowse(d.path);
+      list.appendChild(div);
+    }
+    for (const f of data.videos) {
+      const div = document.createElement("div");
+      div.className = "browse-item";
+      const left = document.createElement("span");
+      left.textContent = "🎬 " + f.name;
+      const right = document.createElement("span");
+      right.className = "sub";
+      right.textContent = f.mb + " MB";
+      div.append(left, right);
+      div.onclick = () => {
+        $("inputPath").value = f.path;
+        $("browseModal").classList.add("hidden");
+        updatePreview();
+        inspectInput();
+      };
+      list.appendChild(div);
+    }
+    $("upDirBtn").onclick = () => openBrowse(data.parent);
+    $("browseModal").classList.remove("hidden");
+  } catch (err) {
+    alert(err.message);
+  }
+}
+$("browseBtn").onclick = () => openBrowse($("inputPath").value.trim());
+$("closeModalBtn").onclick = () => $("browseModal").classList.add("hidden");
+$("chooseDirBtn").onclick = () => {
+  $("inputPath").value = browseCurDir;
+  $("browseModal").classList.add("hidden");
+  updatePreview();
+  inspectInput();
+};
+async function pickNative(kind) {
+  try {
+    const res = await api("/api/pick-native", { kind });
+    if (res.path) {
+      $("inputPath").value = res.path;
+      updatePreview();
+      inspectInput();
+    }
+  } catch (err) {
+    alert(err.message);
+  }
+}
+$("nativeFolderBtn").onclick = () => pickNative("folder");
+$("nativeFileBtn").onclick = () => pickNative("file");
+
+function makeOpenBtn(label, targetPath) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "sm";
+  btn.textContent = label;
+  btn.onclick = () => api("/api/open", { path: targetPath }).catch((e) => alert(e.message));
+  return btn;
+}
+
+function renderStatus(st) {
+  $("progressWrap").classList.remove("hidden");
+  const pct = st.total > 0 ? Math.round((st.completed / st.total) * 100) : 0;
+  const bar = $("progressBar");
+  bar.style.width = pct + "%";
+  bar.classList.toggle("indeterminate", st.state === "running" && st.completed === 0);
+  if (st.out_dir) lastOutDir = st.out_dir;
+
+  const stageEntries = Object.entries(st.active_stages || {});
+  if (st.state === "running") {
+    $("startBtn").disabled = true;
+    $("cancelBtn").classList.remove("hidden");
+    $("statusLine").textContent = `Processing ${st.completed} / ${st.total} videos...`;
+    if (stageEntries.length > 0) {
+      $("stageLine").classList.remove("hidden");
+      $("stageLine").textContent = stageEntries.map(([v, s]) => `${baseName(v)}: ${s}`).join("  |  ");
+    } else {
+      $("stageLine").classList.add("hidden");
+    }
+  } else {
+    $("startBtn").disabled = false;
+    $("cancelBtn").classList.add("hidden");
+    $("stageLine").classList.add("hidden");
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (st.state === "done") {
+      $("statusLine").innerHTML =
+        `<span class="badge">Done: ${Number(st.results.length)} / ${Number(st.total)} video(s)` +
+        ` -> ${Number(st.total_files)} file(s) (${escapeHtml(st.total_mb)} MB)</span>`;
+      if (lastOutDir) $("openOutBtn").classList.remove("hidden");
+    } else if (st.state === "error") {
+      $("statusLine").innerHTML = `<span class="badge err">${escapeHtml(st.error)}</span>`;
+    }
+  }
+
+  if (st.notebooklm_limit_exceeded) {
+    $("limitWarn").classList.remove("hidden");
+    $("limitWarn").textContent =
+      `Note: ${st.total_files} files exceeds NotebookLM's ` +
+      `${st.notebooklm_max_sources}-source limit per notebook; split across 2 notebooks.`;
+  } else {
+    $("limitWarn").classList.add("hidden");
+  }
+
+  const tbody = $("resultsBody");
+  tbody.innerHTML = "";
+  for (const r of st.results) {
+    const audLabel = r.audio_files.length
+      ? `${r.audio_files.length} (${r.skipped_audio ? "cached" : (r.audio_bytes / 1e6).toFixed(1) + " MB"})`
+      : "—";
+    const pdfLabel = r.pdf_files.length
+      ? (r.skipped_pdf
+          ? `cached (${(r.pdf_bytes / 1e6).toFixed(1)} MB)`
+          : `${r.slide_count} pages (${(r.pdf_bytes / 1e6).toFixed(1)} MB)`)
+      : "0 slides";
+
+    const tr = document.createElement("tr");
+    const tdName = document.createElement("td");
+    tdName.textContent = baseName(r.video);
+    const tdAud = document.createElement("td");
+    tdAud.textContent = audLabel;
+    const tdPdf = document.createElement("td");
+    tdPdf.textContent = pdfLabel;
+    const tdTime = document.createElement("td");
+    tdTime.textContent = r.elapsed_sec + "s";
+    const tdOpen = document.createElement("td");
+    const openWrap = document.createElement("div");
+    openWrap.className = "row";
+    if (r.audio_files.length) openWrap.appendChild(makeOpenBtn("MP3", r.audio_files[0]));
+    if (r.pdf_files.length) openWrap.appendChild(makeOpenBtn("PDF", r.pdf_files[0]));
+    if (r.md_files && r.md_files.length) openWrap.appendChild(makeOpenBtn("MD", r.md_files[0]));
+    tdOpen.appendChild(openWrap);
+
+    tr.append(tdName, tdAud, tdPdf, tdTime, tdOpen);
+    tbody.appendChild(tr);
+  }
+  for (const f of st.failures) {
+    const tr = document.createElement("tr");
+    const tdName = document.createElement("td");
+    tdName.textContent = baseName(f.video);
+    const tdErr = document.createElement("td");
+    tdErr.colSpan = 4;
+    tdErr.className = "badge err";
+    tdErr.textContent = f.error;
+    tr.append(tdName, tdErr);
+    tbody.appendChild(tr);
+  }
+}
+
+$("startBtn").onclick = async () => {
+  try {
+    await api("/api/start", currentPayload());
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      try {
+        renderStatus(await api("/api/status"));
+      } catch (err) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+        $("startBtn").disabled = false;
+        $("cancelBtn").classList.add("hidden");
+        $("statusLine").textContent = "Disconnected from server (" + err.message + ").";
+      }
+    }, 500);
+    renderStatus(await api("/api/status"));
+  } catch (err) {
+    alert(err.message);
+  }
+};
+$("cancelBtn").onclick = () => api("/api/cancel", {}).catch((e) => alert(e.message));
+$("openOutBtn").onclick = () => api("/api/open", { path: lastOutDir }).catch((e) => alert(e.message));
+$("stopServerBtn").onclick = async () => {
+  try {
+    await api("/api/shutdown", {});
+  } catch (_) {}
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  $("startBtn").disabled = true;
+  $("stopServerBtn").disabled = true;
+  $("progressWrap").classList.remove("hidden");
+  $("statusLine").textContent = "Server stopped. You can close this browser tab.";
+};
+</script>
+</body>
+</html>

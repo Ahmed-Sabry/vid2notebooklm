@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from vid2notebooklm.config import Options
-from vid2notebooklm.ffmpeg import extract_audio, sample_frames
+from vid2notebooklm.ffmpeg import CancelledError, extract_audio, sample_frames
 from vid2notebooklm.pdf import build_slides_pdf
 from vid2notebooklm.slides import select_key_frames
 
@@ -86,3 +86,14 @@ def test_end_to_end_synthetic_video(tmp_path: Path) -> None:
     pdfs = build_slides_pdf(selected, out_dir, "sample", opts)
     assert len(pdfs) == 1
     assert pdfs[0].read_bytes().startswith(b"%PDF-")
+
+
+def test_cancel_event_aborts_immediately(tmp_path: Path) -> None:
+    import threading
+
+    cancel = threading.Event()
+    cancel.set()
+    with pytest.raises(CancelledError):
+        extract_audio(tmp_path / "missing.mp4", tmp_path, "missing", Options(), cancel_event=cancel)
+    with pytest.raises(CancelledError):
+        sample_frames(tmp_path / "missing.mp4", tmp_path, Options(), cancel_event=cancel)

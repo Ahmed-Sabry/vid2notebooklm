@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 from vid2notebooklm.config import Options
-from vid2notebooklm.pdf import build_slides_pdf, format_timestamp, stamp_frame
+from vid2notebooklm.pdf import build_slides_pdf, format_timestamp, stamp_frame, write_ocr_markdown
 
 
 def test_format_timestamp() -> None:
@@ -51,3 +51,15 @@ def test_build_slides_pdf_empty_and_valid_output(tmp_path: Path) -> None:
     assert b"3 Tr" in raw
     assert "Außenspiegel und Verkehrsbeobachtung".encode("cp1252") in raw
     assert b"Abbiegen \\(Step 2\\)" in raw
+
+    md_path = write_ocr_markdown(
+        frames,
+        ["الانعطاف يمينا - Rechts abbiegen", "Check mirrors & blind spot"],
+        tmp_path,
+        "lesson",
+    )
+    assert md_path is not None
+    assert md_path.name == "lesson - slides.md"
+    md_text = md_path.read_text(encoding="utf-8")
+    assert "الانعطاف يمينا - Rechts abbiegen" in md_text
+    assert "## Slide 2 / 2 (00:10)" in md_text

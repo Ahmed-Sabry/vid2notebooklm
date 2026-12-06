@@ -101,3 +101,49 @@ def test_print_skill_outputs_valid_frontmatter(capsys: pytest.CaptureFixture[str
     assert text.startswith("---\nname: vid2notebooklm\n")
     assert "vid2notebooklm" in text
     assert "--dry-run --json" in text
+
+
+def test_parse_options_validates_bitrate_and_ocr_flags() -> None:
+    with pytest.raises(SystemExit):
+        parse_options(["video.mp4", "--bitrate", "invalid"])
+
+    _inputs, opts = parse_options(
+        ["video.mp4", "--bitrate", "96K", "--ocr", "--ocr-langs", "en-US,de-DE", "--ocr-md"]
+    )
+    assert opts.bitrate == "96k"
+    assert opts.ocr is True
+    assert opts.ocr_langs == "en-US,de-DE"
+    assert opts.ocr_md is True
+
+
+def test_assign_unique_stems_for_duplicate_names(tmp_path: Path) -> None:
+    from vid2notebooklm.cli import _assign_unique_stems
+
+    d1 = tmp_path / "week1"
+    d2 = tmp_path / "week2"
+    d1.mkdir()
+    d2.mkdir()
+    v1 = d1 / "Lesson.mp4"
+    v2 = d2 / "lesson.mp4"
+    v3 = d1 / "intro.mp4"
+    stems = _assign_unique_stems([v1, v2, v3])
+    assert stems[v1] == "Lesson"
+    assert stems[v2] == "lesson (2)"
+    assert stems[v3] == "intro"
+
+
+def test_tesseract_lang_mapping() -> None:
+    from vid2notebooklm.ocr import to_tesseract_langs
+
+    assert to_tesseract_langs("auto") == ""
+    assert to_tesseract_langs("en-US,de-DE,ar-SA") == "eng+deu+ara"
+    assert to_tesseract_langs("eng+fra") == "eng+fra"
+
+
+def test_bundled_skill_matches_repo_agent_skill() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    bundled = (repo_root / "src" / "vid2notebooklm" / "skill.md").read_text(encoding="utf-8")
+    agent_copy = (repo_root / ".agents" / "skills" / "vid2notebooklm" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert bundled == agent_copy
