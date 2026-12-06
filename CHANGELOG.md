@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-06
+
+### Changed
+- **Warm Editorial Studio Web GUI**: Redesigned the browser studio with an archival warm-paper light palette, an instant **Dark Studio / Light Studio** switcher (`localStorage` persisted), custom SVG brand emblem, serif header typography, organized setting subsections with pill switches, miniature 16:9 slide mask preview, and clean SVG browse icons.
+- Updated `docs/assets/gui.png` screenshot to showcase the new interface.
+
 ## [0.3.0] - 2026-12-06
 
 ### Added
